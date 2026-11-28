@@ -4,6 +4,10 @@ import { useState, useRef, useEffect } from "react";
 import { screenText } from "@/lib/guardrail";
 import { matchOpportunities } from "@/lib/opportunities";
 import { localTranslate, RADAR_CATS } from "@/lib/demoMode";
+import { safeJson } from "@/lib/llm";
+import { readByok, byokChat, PROVIDERS } from "@/lib/byok";
+import { buildTranslatePrompt } from "@/lib/prompts";
+import Chatbot from "@/components/Chatbot";
 
 const LANGS = [
   { code: "en", label: "English", speech: "en-IN" },
@@ -170,7 +174,16 @@ export default function Home() {
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
   const [error, setError] = useState(null);
+  const [aiSrc, setAiSrc] = useState(null);
   const recRef = useRef(null);
+
+  // live AI-source indicator (updates when the user saves a key in the chatbot settings)
+  useEffect(() => {
+    const load = () => setAiSrc(readByok());
+    load();
+    window.addEventListener("sm-byok-changed", load);
+    return () => window.removeEventListener("sm-byok-changed", load);
+  }, []);
 
   // cinematic title card: once per session, auto-dismiss, click to skip
   useEffect(() => {
@@ -249,19 +262,43 @@ export default function Home() {
     if (!clean || loading) return;
     setLoading(true);
     setError(null);
-    try {
-      const res = await fetch("/api/translate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: clean, language: lang }),
-      });
-      if (!res.ok) throw new Error("server");
-      const data = await res.json();
-      setResult(data);
-    } catch {
-      setError("Network issue — switched to built-in offline translation.");
-      setResult(localTranslate(clean, lang));
+
+    // PRIVACY GUARD first — client and server both enforce it.
+    const { sanitized, findings } = screenText(clean);
+
+    // Layer 1: BYOK — user's own key, browser → provider directly, never via our server.
+    let data = null;
+    const by = readByok();
+    if (by?.key) {
+      try {
+        const raw = await byokChat(by, buildTranslatePrompt(sanitized, lang), { timeoutMs: 60000 });
+        const j = safeJson(raw);
+        if (j && Array.isArray(j.competencies) && j.competencies.length && j.civilian_summary) {
+          data = { mode: "byok", ...j, findings, redacted_count: findings.length, language: lang };
+        }
+      } catch (e) {
+        setError("Your key didn't respond (" + String(e.message || e).slice(0, 70) + ") — trying the server engine…");
+      }
     }
+
+    // Layer 2: server engine (env key on the server, never exposed to the browser).
+    if (!data) {
+      try {
+        const res = await fetch("/api/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: clean, language: lang }),
+        });
+        if (!res.ok) throw new Error("server");
+        data = await res.json();
+      } catch {
+        // Layer 3: offline dictionary translator — the demo never dies.
+        setError("Network issue — switched to built-in offline translation.");
+        data = { ...localTranslate(sanitized, lang), findings, redacted_count: findings.length, language: lang };
+      }
+    }
+
+    setResult(data);
     setView("result");
     setLoading(false);
   }
@@ -376,23 +413,31 @@ export default function Home() {
               </div>
             )}
 
-            <div className="mic-row">
-              <button className={"mic " + (listening ? "listening" : "")} onClick={toggleMic} title="Voice input">
-                🎤
-              </button>
-              <div>
-                <div className="mic-hint">
-                  {listening ? "Listening… speak your service experience." : "Tap the mic to speak, or just type."}
-                </div>
-                <div className="interim">{interim}</div>
+          <div className="mic-row">
+            <button className={"mic " + (listening ? "listening" : "")} onClick={toggleMic} title="Voice input">
+              🎤
+            </button>
+            <div>
+              <div className="mic-hint">
+                {listening ? "Listening… speak your service experience." : "Tap the mic to speak, or just type."}
               </div>
+              <div className="interim">{interim}</div>
             </div>
+          </div>
 
-            <div style={{ marginTop: 16 }}>
-              <button className="btn btn-primary" onClick={translate} disabled={!text.trim() || loading}>
-                {loading ? "Translating…" : "Translate my service →"}
-              </button>
-            </div>
+          <div className="ai-src-line">
+            🤖 AI source:{" "}
+            {aiSrc?.key
+              ? "**your own key** (" + (PROVIDERS.find((p) => p.id === aiSrc.provider)?.label.split(" (")[0] || aiSrc.provider) + ") — browser-direct, private"
+              : "built-in engine (or offline fallback)"}{" "}
+            · add a free/paid key via the chatbot's ⚙
+          </div>
+
+          <div style={{ marginTop: 16 }}>
+            <button className="btn btn-primary" onClick={translate} disabled={!text.trim() || loading}>
+              {loading ? "Translating…" : "Translate my service →"}
+            </button>
+          </div>
           </div>
         </Reveal>
 
@@ -417,6 +462,7 @@ export default function Home() {
           <br />
           <b>SecondMission</b> — built for Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI
         </div>
+        <Chatbot profile={null} />
       </div>
     );
   }
@@ -560,6 +606,7 @@ export default function Home() {
         <br />
         <b>SecondMission</b> — built for Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI
       </div>
+      <Chatbot profile={r} />
     </div>
   );
 }

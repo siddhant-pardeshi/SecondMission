@@ -93,6 +93,13 @@ input → [ 🛡 screenText() ] → sanitized text only → [ AI / offline engin
 | 🎯 **Role matching** | Deterministic scoring against civilian role families (Operations Supervisor, Safety Officer, Maintenance Lead…) | Transparent fit scores — not a black box. |
 | ✅ **Verified opportunities** | Seeded demo dataset referencing real programs: **DGR empanelment, RRB ESM quota, NSDC RPL**, veteran hiring tracks | Honest today, feed-connected in production — the sustainability loop from the PS. |
 | ⚡ **Offline-proof demo mode** | No API key? Provider down? Venue Wi-Fi dead? A deterministic dictionary translator produces the full structured profile | The pitch **cannot die**. The amber "offline" dot states it honestly. |
+| 🤖 **AI Career Coach** | Context-aware chatbot ("Mission Control") that sees your live profile and answers resume/interview/strategy questions | A coach that knows *your* translation, not a generic bot. |
+| 📝 **AI Cover Letter · 💼 LinkedIn About · 🚀 Elevator Pitch** | One-tap generators from the translated profile | The full application kit, not just a resume. |
+| 🎯 **AI Skill Gap Analyzer** | Vs any target role: what transfers, what's missing + cheapest ways to close, 30-day plan | Turns a gap into a mission plan. |
+| 🔍 **AI ATS Keyword Audit** | Headline rewrite, 12–15 keywords, ATS score + 2 fixes | Beats the resume filter bots. |
+| 🎤 **AI Mock Interview** | 5 role-specific questions, what each really tests, answer frameworks from your real experience | Practice that uses *your* story. |
+| 🔑 **BYOK — free & paid keys** | Paste your own API key (Groq / OpenRouter free tiers, OpenAI, Z.ai GLM, custom endpoints) in the UI. Key lives **only in your browser**, talks **directly to your provider** — never through our server. Connection test included. | Users bring their own AI; free tiers make it $0 forever. |
+| 🧠 **12-emotion mascot coach** | The chatbot is a draggable beret-soldier bot with **12 distinct emotions** — one per user move: idle·happy·excited·thinking·proud·surprised·concerned·encouraging·celebrating·sleepy·love·curious — with a live emotion caption strip | UI that reacts like a character, not a widget. Drag it anywhere. |
 
 ---
 
@@ -114,6 +121,23 @@ const ENDPOINT = "https://api.openai.com/v1/chat/completions";
   gracefully, never crashes.
 - **Three-layer fallback**: AI engine → offline dictionary translator → client-side translator.
   Something always answers.
+
+### 🔑 Bring Your Own Key (BYOK) — free & paid
+
+Open the chatbot → ⚙ → paste a key. That's it.
+
+| Provider | Cost | Default model |
+|---|---|---|
+| **Groq** | 🆓 free tier | `llama-3.3-70b-versatile` |
+| **OpenRouter** | 🆓 has free models | `meta-llama/llama-3.3-70b-instruct:free` |
+| **Z.ai GLM** | 🆓 free flash | `glm-4-flash` |
+| **OpenAI** | 💳 paid | `gpt-4o-mini` |
+| **Custom** | any OpenAI-compatible host | your choice |
+
+**Privacy model:** the key is stored in `localStorage` only and your browser calls the provider
+**directly** — it never transits SecondMission's server. "Test" button verifies the connection
+live (and the mascot celebrates when it works 🎉). No key at all? Offline mode still runs
+every feature.
 
 ## 🏗 Architecture
 
@@ -183,18 +207,25 @@ Add one to light up the full AI engine:
 ```
 secondmission/
 ├── app/
-│   ├── page.jsx              # cinematic UI: splash title card, aurora, reveals, radar
-│   ├── layout.jsx            # Anton/Inter display fonts
-│   ├── globals.css           # GTA-VI-grade animation system (grain, sweeps, draw-ons)
-│   └── api/translate/route.js # guardrail → LLM → fallback chain (stateless)
+│   ├── page.jsx               # cinematic UI: splash, aurora, reveals, radar, BYOK flow
+│   ├── layout.jsx             # Anton/Inter display fonts
+│   ├── globals.css            # GTA-VI-grade animation system (grain, sweeps, draw-ons)
+│   └── api/
+│       ├── translate/route.js # guardrail → LLM → fallback chain (stateless)
+│       └── ai/route.js        # chat + 6 AI actions, guardrail on all free text
+├── components/
+│   └── Chatbot.jsx            # Mission Control: 12-emotion mascot, drag, BYOK settings
 ├── lib/
-│   ├── guardrail.js          # 🛡 sensitive-term screening + redaction
-│   ├── llm.js                # allowlisted provider client (SSRF-safe by construction)
-│   ├── demoMode.js           # offline dictionary translator + question of honour
-│   └── opportunities.js      # seeded verified-opportunity dataset + matcher
+│   ├── guardrail.js           # 🛡 sensitive-term screening + redaction
+│   ├── llm.js                 # server client (literal endpoint, SSRF-safe by construction)
+│   ├── byok.js                # 🔑 browser-direct provider calls (free + paid), test
+│   ├── prompts.js             # shared prompt builders (server + browser)
+│   ├── offlineActions.js      # offline generators for every AI action + chat brain
+│   ├── demoMode.js            # offline dictionary translator
+│   └── opportunities.js       # seeded verified-opportunity dataset + matcher
 └── assets/
-    ├── banner.svg            # animated repo banner
-    └── event-banner.avif     # official Pune Hacks 2026 banner
+    ├── banner.svg             # animated repo banner
+    └── event-banner.avif      # official Pune Hacks 2026 banner
 ```
 
 ## 🗺 Roadmap
