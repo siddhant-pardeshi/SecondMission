@@ -24,6 +24,20 @@
 ---
 
 <div align="center">
+
+## ▶️ WATCH THE FULL WALKTHROUGH — 3:23, every feature explained
+
+<a href="docs/walkthrough.mp4"><img src="assets/walkthrough-teaser.gif" alt="SecondMission video walkthrough teaser — click to watch the full narrated tour" width="52%" /></a>
+
+<sub><b>👆 Tap the teaser — the full narrated tour plays right here on GitHub.</b><br/>
+Cute voice · real screen capture of every act · Privacy Guard live redaction · Skill Passport · Constellation · Campaign · Mission Control · JARVIS voice control.<br/>
+Prefer YouTube-style player? <a href="docs/walkthrough.mp4">Direct link →</a></sub>
+
+</div>
+
+---
+
+<div align="center">
 <img src="assets/event-banner-animated.gif" alt="Pune Hacks 2026 — animated event banner (breathing zoom + light sweeps)" width="62%" />
 <br/><sub><b>The arena, in motion.</b> Cinematically animated from the official artwork — seamless breathing zoom, light sweeps.</sub>
 <br/>

@@ -332,6 +332,7 @@ export default function Home() {
     // merge any extra server-side detections (defense in depth) for the report
     const serverFindings = Array.isArray(data.findings) ? data.findings : [];
     data.findings = mergeFindings([findings, serverFindings]);
+    data.redacted_count = data.findings.reduce((s, f) => s + f.count, 0);
 
     setResult(data);
     setView("result");
@@ -600,8 +601,8 @@ export default function Home() {
 
         <h1 className="hero-title">
           {["Your", "experience"].map((w, i) => (
-            <span key={i} className="rise" style={{ "--i": i }}>
-              {w}{" "}
+            <span key={i} className="rise" style={{ "--i": i, marginRight: "0.28em" }}>
+              {w}
             </span>
           ))}
           <span className="grad rise" style={{ "--i": 2 }}>
