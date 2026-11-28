@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * ACT III — THE TRANSLATION MOMENT
@@ -12,17 +12,19 @@ import { useEffect, useState } from "react";
  */
 export default function TranslationReveal({ themes = [], civilianTitle, onDone }) {
   const [phase, setPhase] = useState(0); // 0 signal · 1 draw · 2 resolved
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
 
   useEffect(() => {
     const t1 = setTimeout(() => setPhase(1), 350);
     const t2 = setTimeout(() => setPhase(2), 1250);
-    const t3 = setTimeout(() => onDone?.(), 1900);
+    const t3 = setTimeout(() => doneRef.current?.(), 1900);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       clearTimeout(t3);
     };
-  }, [onDone]);
+  }, []);
 
   const rows = themes.slice(0, 4);
 

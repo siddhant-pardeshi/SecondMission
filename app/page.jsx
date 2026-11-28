@@ -228,6 +228,11 @@ export default function Home() {
     setWish(timeWish());
   }, []);
 
+  // keep a ref of the current view for the voice command bus
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
+
   // voice engine wiring: TTS ↔ soundtrack ducking + speaking flag
   useEffect(() => {
     setSpeakingHandler((b) => {

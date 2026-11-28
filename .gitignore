@@ -9,3 +9,5 @@ out/
 
 # scanner internals — never publish
 .mimosa/
+
+.vercel

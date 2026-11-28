@@ -12,6 +12,8 @@
 [![Privacy Guard](https://img.shields.io/badge/🛡_Privacy_Guard-Built--In-35d07f)](#-privacy-guard--the-boss-feature)
 [![Voice EN·HI·MR](https://img.shields.io/badge/Voice-EN·हिंदी·मराठी-f5a623)](#-multilingual-voice)
 [![Pune Hacks 2026](https://img.shields.io/badge/Pune_Hacks_2026-PS_08_ Winner_Build-ff3d8b)](#-built-for)
+[![Live on Vercel](https://img.shields.io/badge/▲_LIVE-secondmission.vercel.app-black?logo=vercel)](https://secondmission.vercel.app)
+[![Tests](https://img.shields.io/badge/tests-33%2F33_passing-35d07f)](tests/unit.mjs)
 
 **PS 08 — Military · Veterans & Transition** · Nerds Room × PW IOI · Pune Hacks 2026
 
@@ -22,8 +24,11 @@
 ---
 
 <div align="center">
-<img src="assets/event-banner.avif" alt="Pune Hacks 2026 — official event banner" width="72%" />
-<br/><sub><b>The arena.</b> Pune Hacks 2026 · 29 November · PW IOI Pune · ₹10L+ prize pool · 8 impact-driven problem statements. We took the one nobody else dared to touch.</sub>
+<img src="assets/event-banner-animated.gif" alt="Pune Hacks 2026 — animated event banner (breathing zoom + light sweeps)" width="62%" />
+<br/><sub><b>The arena, in motion.</b> Cinematically animated from the official artwork — seamless breathing zoom, light sweeps.</sub>
+<br/>
+<img src="assets/event-banner.avif" alt="Pune Hacks 2026 — official event banner" width="46%" />
+<br/><sub><i>Official static banner · Pune Hacks 2026 · 29 November · PW IOI Pune · ₹10L+ prize pool · 8 impact-driven problem statements. We took the one nobody else dared to touch.</i></sub>
 </div>
 
 ---
