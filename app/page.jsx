@@ -6,6 +6,9 @@ import { localTranslate, RADAR_CATS } from "@/lib/demoMode";
 import { safeJson } from "@/lib/llm";
 import { readByok, byokChat, PROVIDERS } from "@/lib/byok";
 import { buildTranslatePrompt } from "@/lib/prompts";
+import { matchCommand, timeWish, speak as premiumSpeak, setDuckHandler, setSpeakingHandler, primeVoices, COMMAND_HELP } from "@/lib/voice";
+import { toggleVibe, setDuck, blip } from "@/lib/vibe";
+import { buildResumeMd } from "@/lib/exporters";
 import { matchOpportunities } from "@/lib/opportunities";
 import Chatbot from "@/components/Chatbot";
 import TranslationReveal from "@/components/TranslationReveal";
@@ -179,7 +182,17 @@ export default function Home() {
   const [error, setError] = useState(null);
   const [aiSrc, setAiSrc] = useState(null);
   const [showReveal, setShowReveal] = useState(false);
+  const [jarvisOn, setJarvisOn] = useState(false);
+  const [musicState, setMusicState] = useState("off");
+  const [heard, setHeard] = useState("");
+  const [toast, setToast] = useState(null);
+  const [wish, setWish] = useState("");
   const recRef = useRef(null);
+  const jarvisRef = useRef(false);
+  const viewRef = useRef("input");
+  const speakRef = useRef(false);
+  const toastT = useRef(null);
+  const actionsRef = useRef(null);
 
   // cinematic title card: once per session, auto-dismiss, keyboard + click skip
   useEffect(() => {
@@ -210,21 +223,25 @@ export default function Home() {
     return () => window.removeEventListener("sm-byok-changed", load);
   }, []);
 
+  // time wish (mount-gated to avoid SSR hydration mismatch)
+  useEffect(() => {
+    setWish(timeWish());
+  }, []);
+
+  // voice engine wiring: TTS ↔ soundtrack ducking + speaking flag
+  useEffect(() => {
+    setSpeakingHandler((b) => {
+      speakRef.current = b;
+    });
+    setDuckHandler((b) => setDuck(b));
+    primeVoices();
+  }, []);
+
   const SR = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
   const preview = text ? screenText(text) : { findings: [], safe: true };
 
-  function speak(t, code) {
-    if (typeof window === "undefined" || !window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t);
-    const want = code === "mr" ? ["mr", "hi"] : [code];
-    const voices = window.speechSynthesis.getVoices();
-    let pick = null;
-    for (const w of want) pick = pick || voices.find((v) => v.lang.toLowerCase().startsWith(w));
-    if (pick) u.voice = pick;
-    u.lang = pick ? pick.lang : code === "hi" ? "hi-IN" : code === "mr" ? "mr-IN" : "en-IN";
-    u.rate = 0.95;
-    window.speechSynthesis.speak(u);
+  function speak(t, code = "en") {
+    premiumSpeak(t, { lang: code, rate: 0.95 });
   }
 
   function toggleMic() {
@@ -332,6 +349,224 @@ export default function Home() {
     setShowReveal(false);
   }
 
+  /* ============================================================
+     JARVIS — voice command bus (English)
+     ============================================================ */
+  function showToast(msg, kind = "ok") {
+    clearTimeout(toastT.current);
+    setToast({ msg, kind });
+    toastT.current = setTimeout(() => setToast(null), 3200);
+  }
+
+  function setMusic(kind) {
+    const st = toggleVibe(kind);
+    setMusicState(st);
+    return st;
+  }
+
+  function cycleMusic() {
+    const order = ["off", "lofi", "synth"];
+    const next = order[(order.indexOf(musicState) + 1) % order.length];
+    const st = setMusic(next);
+    showToast(
+      st === "off" ? "🎵 Music off" : st === "lofi" ? "🎵 Lo-fi focus · on (ducks under voice)" : "🎛 Synth drive · on (ducks under voice)"
+    );
+    blip(660);
+  }
+
+  function doVoiceAction(cmd) {
+    blip(760);
+    showToast("🎙 “" + cmd.phrase + "”", "cmd");
+    const r = result;
+    const inResult = viewRef.current === "result";
+    const say = (t) => premiumSpeak(t);
+
+    switch (cmd.id) {
+      case "translate":
+        if (viewRef.current === "input" && text.trim()) {
+          premiumSpeak("Translating now.");
+          translate();
+        } else if (inResult) {
+          say("Already translated. Say start over for a new record.");
+        } else {
+          say("Type or load a service record first — say: load example two.");
+        }
+        break;
+      case "clearInput":
+        setText("");
+        say("Input cleared.");
+        break;
+      case "reset":
+        if (inResult) {
+          reset();
+          say("Ready for a new record.");
+        } else {
+          setText("");
+          say("Cleared.");
+        }
+        break;
+      case "chatOpen":
+        window.dispatchEvent(new Event("sm-chat-open"));
+        say("Mission Control open.");
+        break;
+      case "chatClose":
+        window.dispatchEvent(new Event("sm-chat-close"));
+        say("Closing Mission Control.");
+        break;
+      case "print":
+        if (inResult) {
+          say("Opening print dialog. Choose Save as PDF for the one-pager.");
+          setTimeout(() => window.print(), 600);
+        } else {
+          say("Translate a record first.");
+        }
+        break;
+      case "exportResume":
+        if (inResult && r) {
+          const md = buildResumeMd(r);
+          navigator.clipboard?.writeText(md).catch(() => {});
+          const blob = new Blob([md], { type: "text/markdown" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "secondmission-resume.md";
+          a.click();
+          URL.revokeObjectURL(a.href);
+          say("Resume copied and downloaded.");
+        } else {
+          say("Nothing to export yet.");
+        }
+        break;
+      case "readSummary":
+        if (inResult && r) {
+          say(r.civilian_title + ". " + r.civilian_summary);
+        } else {
+          say("Translate a record first, then ask me to read the summary.");
+        }
+        break;
+      case "readStrengths":
+        if (inResult && r) {
+          const list = (r.competencies || []).map((c) => c.name + ", level " + c.level).join(". ");
+          say("Your strengths: " + (list || "none mapped yet") + ".");
+        } else {
+          say("Translate a record first.");
+        }
+        break;
+      case "readRoles":
+        if (inResult && r) {
+          const rl = (r.role_matches || []).map((m) => m.title + ", " + m.fit + " percent fit").join(". ");
+          say("Matched roles: " + (rl || "none yet") + ".");
+        } else {
+          say("Translate a record first.");
+        }
+        break;
+      case "readOpps":
+        if (inResult && r) {
+          const op = matchOpportunities(r)
+            .slice(0, 3)
+            .map((o) => o.org + " — " + o.program)
+            .join(". ");
+          say("Top sample lanes: " + (op || "none") + ". These are sample data — verify before applying.");
+        } else {
+          say("Translate a record first.");
+        }
+        break;
+      case "musicOn":
+        if (musicState === "off") setMusic("lofi");
+        say("Music on. It ducks while I speak.");
+        break;
+      case "musicOff":
+        if (musicState !== "off") setMusic(musicState);
+        say("Music off.");
+        break;
+      case "setLangEn":
+        setLang("en");
+        say("Language set to English.");
+        break;
+      case "setLangHi":
+        setLang("hi");
+        say("Language set to Hindi.");
+        break;
+      case "setLangMr":
+        setLang("mr");
+        say("Language set to Marathi.");
+        break;
+      case "loadExample": {
+        const ex = EXAMPLES[(cmd.args.n || 1) - 1];
+        if (ex) {
+          setText(ex.text);
+          setInterim("");
+          say("Example " + (cmd.args.n || 1) + " loaded. Say translate when ready.");
+        }
+        break;
+      }
+      case "time":
+        say("It is " + new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) + ".");
+        break;
+      case "help":
+        say(COMMAND_HELP);
+        showToast(COMMAND_HELP, "cmd");
+        break;
+      case "stopListening":
+        premiumSpeak("Going quiet. Tap the microphone to wake me.");
+        setJarvisOn(false);
+        break;
+      default:
+        break;
+    }
+  }
+  actionsRef.current = doVoiceAction;
+
+  // recognition lifecycle — restart on end while JARVIS is on
+  useEffect(() => {
+    jarvisRef.current = jarvisOn;
+    if (!jarvisOn) {
+      try {
+        if (recRef.current) {
+          recRef.current.onend = null;
+          recRef.current.stop();
+        }
+      } catch {}
+      recRef.current = null;
+      return;
+    }
+    if (!SR) {
+      showToast("Voice control needs Chrome or Edge", "warn");
+      setJarvisOn(false);
+      return;
+    }
+    const rec = new SR();
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.lang = "en-IN";
+    rec.onresult = (e) => {
+      if (speakRef.current) return; // ignore echo of our own TTS
+      const t = e.results[e.results.length - 1][0].transcript.trim();
+      setHeard(t);
+      const cmd = matchCommand(t);
+      if (cmd) actionsRef.current?.(cmd);
+      else showToast("Not a recognised command — say “help”", "warn");
+    };
+    rec.onend = () => {
+      if (jarvisRef.current) {
+        try {
+          rec.start();
+        } catch {}
+      }
+    };
+    rec.onerror = (ev) => {
+      if (ev.error === "not-allowed") {
+        showToast("Mic blocked — voice control off", "warn");
+        setJarvisOn(false);
+      }
+    };
+    recRef.current = rec;
+    try {
+      rec.start();
+    } catch {}
+    premiumSpeak(timeWish() + ", soldier. Voice control online. Say help for commands.");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jarvisOn]);
+
   const chrome = (
     <>
       <div className="aurora" aria-hidden="true">
@@ -340,6 +575,12 @@ export default function Home() {
         <div className="orb orb-c" />
       </div>
       <div className="grain" aria-hidden="true" />
+      {jarvisOn && heard && <div className="heard-pill" aria-hidden="true">heard: “{heard}”</div>}
+      {toast && (
+        <div className={"cmd-toast " + toast.kind} role="status">
+          {toast.msg}
+        </div>
+      )}
     </>
   );
 
@@ -349,7 +590,7 @@ export default function Home() {
         {chrome}
         {splash && <Splash onDone={closeSplash} />}
 
-        <TopBar mode={null} />
+        <TopBar mode={null} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={() => setJarvisOn((v) => !v)} />
         <Ticker />
 
         <h1 className="hero-title">
@@ -461,7 +702,7 @@ export default function Home() {
     <div className="wrap view-fade">
       {chrome}
 
-      <TopBar mode={r.mode} />
+      <TopBar mode={r.mode} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={() => setJarvisOn((v) => !v)} />
 
       <div className="resulthead">
         <h1>{r.civilian_title || "Civilian Profile"}</h1>
@@ -500,7 +741,7 @@ export default function Home() {
   );
 }
 
-function TopBar({ mode }) {
+function TopBar({ mode, wish, musicState, onCycleMusic, jarvisOn, onToggleJarvis }) {
   return (
     <div className="topbar">
       <div>
@@ -508,10 +749,32 @@ function TopBar({ mode }) {
           <span className="mark">2</span> SecondMission
         </div>
         <div className="tagline">Your service skills, translated. — PS 08 · Pune Hacks 2026</div>
+        {wish && <div className="wish-line">🌅 {wish}, soldier.</div>}
       </div>
-      <div className={"mode-dot " + (mode === "ai" ? "ai" : mode === "demo" ? "demo" : mode === "byok" ? "ai" : "")}>
-        <span className="d" />
-        {mode === "ai" ? "AI engine live" : mode === "byok" ? "Your key · private" : mode === "demo" ? "Offline demo mode" : "Privacy Guard ready"}
+      <div className="topbar-right">
+        <div className={"mode-dot " + (mode === "ai" ? "ai" : mode === "demo" ? "demo" : mode === "byok" ? "ai" : "")}>
+          <span className="d" />
+          {mode === "ai" ? "AI engine live" : mode === "byok" ? "Your key · private" : mode === "demo" ? "Offline demo mode" : "Privacy Guard ready"}
+        </div>
+        <div className="ctrl-cluster">
+          <button
+            type="button"
+            className={"ctrl-btn" + (musicState !== "off" ? " on" : "")}
+            onClick={onCycleMusic}
+            aria-label={"Soundtrack: " + musicState + ". Click to cycle off, lo-fi, synth."}
+          >
+            {musicState === "lofi" ? "🎵 LO-FI" : musicState === "synth" ? "🎛 SYNTH" : "🎵 MUSIC"}
+          </button>
+          <button
+            type="button"
+            className={"ctrl-btn jarvis" + (jarvisOn ? " on" : "")}
+            onClick={onToggleJarvis}
+            aria-pressed={jarvisOn}
+            aria-label="Toggle Jarvis voice control. Commands work in English."
+          >
+            🎙 {jarvisOn ? "LISTENING" : "JARVIS"}
+          </button>
+        </div>
       </div>
     </div>
   );

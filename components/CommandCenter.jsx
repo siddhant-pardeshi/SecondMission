@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { matchOpportunities } from "@/lib/opportunities";
 import { RADAR_CATS } from "@/lib/demoMode";
+import { buildResumeMd, buildMentorBriefing } from "@/lib/exporters";
 
 /* ============================================================
    ACT IV+V — THE CIVILIAN TRANSITION COMMAND CENTER
@@ -319,31 +320,9 @@ function OpportunityWarRoom({ opps }) {
 }
 
 /* ---------- human handoff ---------- */
-function HumanHandoff({ r, levels, dateStr }) {
+function HumanHandoff({ r }) {
   const [copied, setCopied] = useState(false);
-  const briefing = useMemo(() => {
-    const lines = [
-      "SECONDMISSION — MENTOR BRIEFING (safe civilian profile only)",
-      `Generated ${dateStr} · screened for sensitive details before generation`,
-      "",
-      `CIVILIAN TITLE: ${r.civilian_title}`,
-      "",
-      `SUMMARY: ${r.civilian_summary}`,
-      "",
-      "STRENGTHS:",
-      ...(r.competencies || []).map((c) => `  • ${c.name} (${c.category}, L${c.level}/5) — ${c.civilian_equivalent}`),
-      "",
-      "RESUME BULLETS:",
-      ...(r.resume_bullets || []).map((b) => `  • ${b}`),
-      "",
-      "TARGET ROLES:",
-      ...(r.role_matches || []).map((m) => `  • ${m.title} (${m.fit}% fit)`),
-      "",
-      "NOTE: Opportunities referenced by SecondMission are sample/demo data pending verified feeds.",
-      "The veteran owns this briefing — nothing was stored or sent anywhere.",
-    ];
-    return lines.join("\n");
-  }, [r, levels, dateStr]);
+  const briefing = useMemo(() => buildMentorBriefing(r), [r]);
 
   function copy() {
     navigator.clipboard?.writeText(briefing).then(() => setCopied(true)).catch(() => {});
@@ -381,17 +360,8 @@ export default function CommandCenter({ r }) {
   }, [r]);
   const opps = useMemo(() => matchOpportunities(r), [r]);
   const dateStr = useMemo(() => new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }), []);
-
   function exportResume() {
-    const md = [
-      "# " + (r.civilian_title || "Civilian Profile"), "",
-      r.civilian_summary || "", "",
-      "## Key competencies",
-      ...(r.competencies || []).map((c) => `- ${c.name} — ${c.civilian_equivalent} (Level ${c.level}/5)`), "",
-      "## Resume highlights",
-      ...(r.resume_bullets || []).map((b) => "- " + b), "",
-      "— Translated by SecondMission (Pune Hacks 2026)",
-    ].join("\n");
+    const md = buildResumeMd(r);
     navigator.clipboard?.writeText(md).catch(() => {});
     const blob = new Blob([md], { type: "text/markdown" });
     const a = document.createElement("a");

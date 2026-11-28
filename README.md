@@ -152,6 +152,20 @@ Open the chatbot → ⚙ → paste a key. That's it.
 live (and the mascot celebrates when it works 🎉). No key at all? Offline mode still runs
 every feature.
 
+## 🎙 JARVIS voice control + 🎵 Vibe engine
+
+Tap **🎙 JARVIS** (top right) and the app listens in English — say *"translate"*, *"read the
+summary"*, *"open mission control"*, *"load example two"*, *"switch to Hindi"*, *"print"*, *"play
+some lo-fi"*, *"stop listening"* — with a time-based wish on wake ("Good evening, soldier").
+A premium system voice replies; the soundtrack **ducks automatically** whenever it speaks.
+
+Tap **🎵 MUSIC** to cycle a **procedurally generated soundtrack** (Web Audio, zero assets, zero
+copyright): Lo-Fi Focus (84 BPM boom-bap + warm pads + vinyl crackle) → Synth Drive (116 BPM
+pulse + delayed arp) → off. Starts only on your click (autoplay-safe), stays quiet under speech.
+
+New modules: `lib/voice.js` (TTS engine + pure command grammar), `lib/vibe.js` (audio engine),
+`lib/exporters.js` (shared resume/briefing builders).
+
 ## 🏗 Architecture
 
 ```mermaid

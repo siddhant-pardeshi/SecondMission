@@ -5,6 +5,7 @@ import { buildChatPrompt, buildActionPrompt } from "@/lib/prompts";
 import { offlineChat, offlineAction } from "@/lib/offlineActions";
 import { readByok, saveByok, clearByok, testByok, byokChat, PROVIDERS } from "@/lib/byok";
 import { screenText } from "@/lib/guardrail";
+import { timeWish } from "@/lib/voice";
 
 /* ============================================================
    12 EMOTIONS — one for every user move
@@ -319,22 +320,25 @@ export default function Chatbot({ profile }) {
     setMessages((m) => [...m, { role: "bot", text, ...extra }]);
   }
 
+  function ensureGreeting() {
+    if (greeted.current) return;
+    greeted.current = true;
+    pushBot(
+      `${timeWish()}, soldier. 🫡 **Reporting for duty!** I'm Mission Control — your AI career coach.\n\n` +
+        (profile?.civilian_title
+          ? `I can see your profile: **${profile.civilian_title}**. Try 📝 Cover letter, 🎤 Mock interview — or ask me to explain any strength on your radar.\n\n`
+          : "Translate your service record first and I'll coach you from it.\n\n") +
+        "⚙ Want fully AI-written answers? Configure a **free** API key (Groq / OpenRouter / GLM-flash) — your key never leaves your browser."
+    );
+  }
+
   function toggleOpen() {
     setOpen((o) => {
       const next = !o;
       if (next) {
         setEmotion("happy");
         backToIdleSoon(1800);
-        if (!greeted.current) {
-          greeted.current = true;
-          pushBot(
-            "🫡 **Reporting for duty!** I'm Mission Control — your AI career coach.\n\n" +
-              (profile?.civilian_title
-                ? `I can see your profile: **${profile.civilian_title}**. Try 📝 Cover letter, 🎤 Mock interview — or ask me to explain any strength on your radar.\n\n`
-                : "Translate your service record first and I'll coach you from it.\n\n") +
-              "⚙ Want fully AI-written answers? Configure a **free** API key (Groq / OpenRouter / GLM-flash) — your key never leaves your browser."
-          );
-        }
+        ensureGreeting();
         setTimeout(() => inputRef.current?.focus(), 350);
       } else {
         setEmotion("idle");
@@ -342,6 +346,22 @@ export default function Chatbot({ profile }) {
       return next;
     });
   }
+
+  // JARVIS voice-control bus — open/close the coach remotely
+  useEffect(() => {
+    const open = () => {
+      setOpen(true);
+      ensureGreeting();
+    };
+    const close = () => setOpen(false);
+    window.addEventListener("sm-chat-open", open);
+    window.addEventListener("sm-chat-close", close);
+    return () => {
+      window.removeEventListener("sm-chat-open", open);
+      window.removeEventListener("sm-chat-close", close);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* ---------- AI caller: BYOK → server → offline ---------- */
   const callAI = useCallback(
