@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { screenText } from "@/lib/guardrail";
-import { matchOpportunities } from "@/lib/opportunities";
+import { screenText, mergeFindings } from "@/lib/guardrail";
 import { localTranslate, RADAR_CATS } from "@/lib/demoMode";
 import { safeJson } from "@/lib/llm";
 import { readByok, byokChat, PROVIDERS } from "@/lib/byok";
 import { buildTranslatePrompt } from "@/lib/prompts";
+import { matchOpportunities } from "@/lib/opportunities";
 import Chatbot from "@/components/Chatbot";
+import TranslationReveal from "@/components/TranslationReveal";
+import CommandCenter from "@/components/CommandCenter";
 
 const LANGS = [
   { code: "en", label: "English", speech: "en-IN" },
@@ -47,15 +49,15 @@ const TICKER_ITEMS = [
 /* ---------- cinematic splash title card ---------- */
 function Splash({ onDone }) {
   return (
-    <div className="splash" onClick={onDone} aria-label="SecondMission intro — click to skip">
+    <div className="splash" onClick={onDone} role="button" tabIndex={0} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onDone()} aria-label="SecondMission intro — press Enter or click to skip">
       <div className="bar bar-top" />
       <div className="bar bar-bot" />
       <div className="splash-inner">
         <div className="splash-title">SecondMission</div>
-        <div className="splash-tag">Service skills, translated</div>
+        <div className="splash-tag">Your service skills, translated</div>
         <div className="splash-strip">Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI</div>
       </div>
-      <div className="splash-skip">Click to skip</div>
+      <div className="splash-skip">Press any key · click to skip</div>
     </div>
   );
 }
@@ -88,26 +90,27 @@ function Reveal({ children, className = "", delay = 0 }) {
   );
 }
 
-/* ---------- animated number ---------- */
-function CountUp({ to, suffix = "" }) {
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    let raf;
-    const t0 = performance.now();
-    const dur = 1100;
-    const tick = (t) => {
-      const p = Math.min(1, (t - t0) / dur);
-      setV(Math.round(to * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [to]);
+/* ---------- ACT II · privacy signal (categories only, never samples) ---------- */
+function PrivacySignal({ findings }) {
+  if (!findings.length) {
+    return (
+      <div className="privacy-safe" role="status">
+        <span className="safe-dot" aria-hidden="true" /> Screened on this device — <b>safe to translate.</b>
+      </div>
+    );
+  }
   return (
-    <span>
-      {v}
-      {suffix}
-    </span>
+    <div className="guard-banner" role="alert">
+      <b>🛡 Privacy Guard — {findings.reduce((s, f) => s + f.count, 0)} sensitive item(s) redacted before processing.</b>
+      <div className="guard-cats">
+        {findings.map((f, i) => (
+          <span key={i} className="finding" style={{ "--i": i }}>
+            {f.cat}{f.count > 1 ? ` ×${f.count}` : ""}
+          </span>
+        ))}
+      </div>
+      <span className="safe-line">The protected details are replaced with █ blocks and never reach any AI or server. Safe to translate when you're ready.</span>
+    </div>
   );
 }
 
@@ -128,7 +131,7 @@ function Ticker() {
   );
 }
 
-/* ---------- competency radar with draw-on animation ---------- */
+/* ---------- competency radar (input to constellation section is in CommandCenter) ---------- */
 function Radar({ levels }) {
   const cx = 150;
   const cy = 128;
@@ -175,17 +178,10 @@ export default function Home() {
   const [interim, setInterim] = useState("");
   const [error, setError] = useState(null);
   const [aiSrc, setAiSrc] = useState(null);
+  const [showReveal, setShowReveal] = useState(false);
   const recRef = useRef(null);
 
-  // live AI-source indicator (updates when the user saves a key in the chatbot settings)
-  useEffect(() => {
-    const load = () => setAiSrc(readByok());
-    load();
-    window.addEventListener("sm-byok-changed", load);
-    return () => window.removeEventListener("sm-byok-changed", load);
-  }, []);
-
-  // cinematic title card: once per session, auto-dismiss, click to skip
+  // cinematic title card: once per session, auto-dismiss, keyboard + click skip
   useEffect(() => {
     if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("sm_splash_seen")) {
       setSplash(false);
@@ -205,6 +201,14 @@ export default function Home() {
       sessionStorage.setItem("sm_splash_seen", "1");
     } catch {}
   };
+
+  // live AI-source indicator (updates when the user saves a key in chatbot settings)
+  useEffect(() => {
+    const load = () => setAiSrc(readByok());
+    load();
+    window.addEventListener("sm-byok-changed", load);
+    return () => window.removeEventListener("sm-byok-changed", load);
+  }, []);
 
   const SR = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
   const preview = text ? screenText(text) : { findings: [], safe: true };
@@ -263,10 +267,10 @@ export default function Home() {
     setLoading(true);
     setError(null);
 
-    // PRIVACY GUARD first — client and server both enforce it.
+    // PRIVACY GUARD FIRST — on-device screening.
     const { sanitized, findings } = screenText(clean);
 
-    // Layer 1: BYOK — user's own key, browser → provider directly, never via our server.
+    // Layer 1: BYOK — user's own key, browser → provider directly, sanitized text only.
     let data = null;
     const by = readByok();
     if (by?.key) {
@@ -274,62 +278,58 @@ export default function Home() {
         const raw = await byokChat(by, buildTranslatePrompt(sanitized, lang), { timeoutMs: 60000 });
         const j = safeJson(raw);
         if (j && Array.isArray(j.competencies) && j.competencies.length && j.civilian_summary) {
-          data = { mode: "byok", ...j, findings, redacted_count: findings.length, language: lang };
+          data = { mode: "byok", ...j, findings, redacted_count: findings.reduce((s, f) => s + f.count, 0), language: lang };
         }
       } catch (e) {
         setError("Your key didn't respond (" + String(e.message || e).slice(0, 70) + ") — trying the server engine…");
       }
     }
 
-    // Layer 2: server engine (env key on the server, never exposed to the browser).
+    // Layer 2: server engine. ONLY sanitized text leaves this device.
     if (!data) {
       try {
         const res = await fetch("/api/translate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: clean, language: lang }),
+          body: JSON.stringify({ text: sanitized, language: lang, clientRedactions: findings }),
         });
         if (!res.ok) throw new Error("server");
         data = await res.json();
       } catch {
         // Layer 3: offline dictionary translator — the demo never dies.
         setError("Network issue — switched to built-in offline translation.");
-        data = { ...localTranslate(sanitized, lang), findings, redacted_count: findings.length, language: lang };
+        data = {
+          ...localTranslate(sanitized, lang),
+          findings,
+          redacted_count: findings.reduce((s, f) => s + f.count, 0),
+          language: lang,
+        };
       }
     }
+
+    // merge any extra server-side detections (defense in depth) for the report
+    const serverFindings = Array.isArray(data.findings) ? data.findings : [];
+    data.findings = mergeFindings([findings, serverFindings]);
 
     setResult(data);
     setView("result");
     setLoading(false);
+    // ACT III — skip the staged reveal entirely for reduced-motion users
+    let reduced = false;
+    try {
+      reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {}
+    setShowReveal(!reduced);
+    try {
+      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    } catch {}
   }
 
   function reset() {
     setView("input");
     setResult(null);
     setError(null);
-  }
-
-  function exportResume(r) {
-    const md = [
-      "# " + (r.civilian_title || "Civilian Profile"),
-      "",
-      r.civilian_summary || "",
-      "",
-      "## Key competencies",
-      ...(r.competencies || []).map((c) => `- ${c.name} — ${c.civilian_equivalent} (Level ${c.level}/5)`),
-      "",
-      "## Resume highlights",
-      ...(r.resume_bullets || []).map((b) => "- " + b),
-      "",
-      "— Translated by SecondMission (Pune Hacks 2026)",
-    ].join("\n");
-    navigator.clipboard?.writeText(md).catch(() => {});
-    const blob = new Blob([md], { type: "text/markdown" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "secondmission-resume.md";
-    a.click();
-    URL.revokeObjectURL(a.href);
+    setShowReveal(false);
   }
 
   const chrome = (
@@ -353,47 +353,44 @@ export default function Home() {
         <Ticker />
 
         <h1 className="hero-title">
-          {["Years", "of", "service."].map((w, i) => (
+          {["Your", "experience"].map((w, i) => (
             <span key={i} className="rise" style={{ "--i": i }}>
               {w}{" "}
             </span>
           ))}
-          <span className="grad rise" style={{ "--i": 3 }}>
-            Translated
-          </span>{" "}
-          <span className="rise" style={{ "--i": 4 }}>
-            into your second career.
+          <span className="grad rise" style={{ "--i": 2 }}>
+            did not disappear.
           </span>
         </h1>
-        <p className="hero-sub rise" style={{ "--i": 5 }}>
-          Speak or type your service experience — SecondMission converts it into civilian
-          competencies, a recruiter-ready resume and matched, verified opportunities.
-          <b> In English, Hindi or Marathi.</b>
+        <p className="hero-sub rise" style={{ "--i": 3 }}>
+          Speak or type your service record — we screen it on this device, redact anything
+          sensitive, then translate it into civilian competencies, a recruiter-ready resume and
+          matched opportunities. <b>English, Hindi or Marathi.</b>
         </p>
 
-        <div className="privacy-note rise" style={{ "--i": 6 }}>
+        <div className="privacy-note rise" style={{ "--i": 4 }}>
           <span>🛡</span>
           <span>
-            <b>Privacy Guard is always on.</b> Unit numbers, operation names, deployment details and
-            grid references are detected and redacted <i>before</i> any AI processing. We never
-            request operational information.
+            <b>The Privacy Guard screens first.</b> Unit numbers, operation names, deployment
+            details and grid references are redacted <i>on this device, before any request</i>. We
+            never ask for operational information — the system refuses it even if offered.
           </span>
         </div>
 
         <Reveal>
-          <div className="card">
-            <div className="chips-row" style={{ marginBottom: 10 }}>
+          <div className="card intake">
+            <div className="intake-head">
+              <span className="intake-tag">PROTECTED INTAKE</span>
               {LANGS.map((l) => (
-                <button key={l.code} className={"chip " + (lang === l.code ? "on" : "")} onClick={() => setLang(l.code)}>
+                <button key={l.code} className={"chip " + (lang === l.code ? "on" : "")} onClick={() => setLang(l.code)} aria-pressed={lang === l.code}>
                   🎙 {l.label}
                 </button>
               ))}
-              <span className="mic-hint" style={{ marginLeft: 4 }}>
-                — answer language (voice + output)
-              </span>
             </div>
 
+            <label className="visually-hidden" htmlFor="svc-input">Your service record</label>
             <textarea
+              id="svc-input"
               className="textarea"
               placeholder="Describe your service: role, years, what you managed, led, maintained, trained…"
               value={text + (interim ? " " + interim : "")}
@@ -401,43 +398,33 @@ export default function Home() {
               readOnly={listening}
             />
 
-            {!preview.safe && (
-              <div className="guard-banner" style={{ margin: "12px 0 0" }}>
-                <b>🛡 Privacy Guard:</b> {preview.findings.length} sensitive item(s) will be redacted
-                before processing:
-                {preview.findings.map((f, i) => (
-                  <span key={i} className="finding" style={{ "--i": i }}>
-                    {f.cat} <span className="s">“{f.sample}”</span>
-                  </span>
-                ))}
-              </div>
-            )}
+            <PrivacySignal findings={preview.findings} />
 
-          <div className="mic-row">
-            <button className={"mic " + (listening ? "listening" : "")} onClick={toggleMic} title="Voice input">
-              🎤
-            </button>
-            <div>
-              <div className="mic-hint">
-                {listening ? "Listening… speak your service experience." : "Tap the mic to speak, or just type."}
+            <div className="mic-row">
+              <button className={"mic " + (listening ? "listening" : "")} onClick={toggleMic} title="Voice input" aria-label={listening ? "Stop voice input" : "Start voice input"}>
+                🎤
+              </button>
+              <div>
+                <div className="mic-hint">
+                  {listening ? "Listening… speak your service experience." : "Tap the mic to speak, or just type."}
+                </div>
+                <div className="interim">{interim}</div>
               </div>
-              <div className="interim">{interim}</div>
             </div>
-          </div>
 
-          <div className="ai-src-line">
-            🤖 AI source:{" "}
-            {aiSrc?.key
-              ? "**your own key** (" + (PROVIDERS.find((p) => p.id === aiSrc.provider)?.label.split(" (")[0] || aiSrc.provider) + ") — browser-direct, private"
-              : "built-in engine (or offline fallback)"}{" "}
-            · add a free/paid key via the chatbot's ⚙
-          </div>
+            <div className="ai-src-line">
+              🤖 AI source:{" "}
+              {aiSrc?.key
+                ? "your own key (" + (PROVIDERS.find((p) => p.id === aiSrc.provider)?.label.split(" (")[0] || aiSrc.provider) + ") — browser-direct, private"
+                : "built-in engine (or offline fallback)"}{" "}
+              · add a free/paid key via the chatbot's ⚙
+            </div>
 
-          <div style={{ marginTop: 16 }}>
-            <button className="btn btn-primary" onClick={translate} disabled={!text.trim() || loading}>
-              {loading ? "Translating…" : "Translate my service →"}
-            </button>
-          </div>
+            <div style={{ marginTop: 16 }}>
+              <button className="btn btn-primary" onClick={translate} disabled={!text.trim() || loading}>
+                {loading ? "Translating…" : "Translate my service into civilian strengths →"}
+              </button>
+            </div>
           </div>
         </Reveal>
 
@@ -455,7 +442,7 @@ export default function Home() {
           </div>
         </Reveal>
 
-        {error && <div className="err">⚠ {error}</div>}
+        {error && <div className="err" role="alert">⚠ {error}</div>}
 
         <div className="footer">
           🔒 No accounts · no server-side storage · stateless translation · sensitive terms redacted pre-AI
@@ -468,10 +455,7 @@ export default function Home() {
   }
 
   const r = result || localTranslate("", lang);
-  const opps = matchOpportunities(r);
-  const levels = {};
-  for (const c of RADAR_CATS) levels[c] = 0;
-  for (const c of r.competencies || []) levels[c.category] = Math.max(levels[c.category] || 0, c.level || 0);
+  const oppsCount = matchOpportunities(r).length;
 
   return (
     <div className="wrap view-fade">
@@ -482,131 +466,36 @@ export default function Home() {
       <div className="resulthead">
         <h1>{r.civilian_title || "Civilian Profile"}</h1>
         <span className="chip green">✅ Ready for recruiters</span>
+        <span className="chip">🛡 Guard: {r.redacted_count || 0} protected</span>
+        <span className="chip">🎯 {oppsCount} lanes</span>
       </div>
       {r.verdict && <p className="verdict">{r.verdict}</p>}
 
       {r.findings && r.findings.length > 0 && (
-        <div className="guard-banner">
-          <b>🛡 Privacy Guard active — {r.findings.length} item(s) redacted before AI processing.</b> Operational
-          details never reach the translation engine:
-          {r.findings.map((f, i) => (
-            <span key={i} className="finding" style={{ "--i": i }}>
-              {f.cat} <span className="s">“{f.sample}”</span>
-            </span>
-          ))}
-        </div>
+        <PrivacySignal findings={r.findings} />
       )}
 
-      <div className="grid2">
-        <Reveal>
-          <div className="card">
-            <h2>Civilian competency radar</h2>
-            <p className="sub">Service experience mapped to 6 civilian domains</p>
-            <div className="radar-wrap">
-              <Radar levels={levels} />
-            </div>
-          </div>
-        </Reveal>
-        <Reveal delay={120}>
-          <div className="card">
-            <h2>Civilian summary</h2>
-            <p className="sub">What a recruiter reads first</p>
-            <p>{r.civilian_summary}</p>
-            <button className="btn btn-small btn-ghost" onClick={() => speak(r.civilian_summary, lang)}>
-              🔊 Listen
-            </button>
-          </div>
-        </Reveal>
-      </div>
+      <CommandCenter r={r} />
 
-      <Reveal>
-        <div className="card">
-          <h2>Translated competencies</h2>
-          <p className="sub">Military experience → civilian skill language</p>
-          {(r.competencies || []).map((c, i) => (
-            <div className="competency" key={i}>
-              <div className="comp-row">
-                <span>
-                  <b>{c.name}</b> <span style={{ color: "var(--muted)" }}>· {c.category}</span>
-                </span>
-                <span className="lvl">L{c.level}/5</span>
-              </div>
-              <div className="bar-track">
-                <div className="bar-fill" style={{ width: `${(c.level / 5) * 100}%`, "--i": i }} />
-              </div>
-              <div className="comp-evid">
-                {c.civilian_equivalent} — {c.evidence}
-              </div>
-            </div>
-          ))}
-        </div>
-      </Reveal>
-
-      <Reveal>
-        <div className="card">
-          <h2>Recruiter-ready resume bullets</h2>
-          <p className="sub">Copy-paste into any job application</p>
-          <ul className="bullets">
-            {(r.resume_bullets || []).map((b, i) => (
-              <li key={i}>{b}</li>
-            ))}
-          </ul>
-          <button className="btn btn-small" onClick={() => exportResume(r)}>
-            📋 Copy & download resume (.md)
-          </button>
-        </div>
-      </Reveal>
-
-      <Reveal>
-        <div className="card">
-          <h2>Matched civilian roles</h2>
-          <p className="sub">Where this experience fits best</p>
-          {(r.role_matches || []).map((m, i) => (
-            <div className="rolecard" key={i}>
-              <div className="rt">
-                <b>{m.title}</b>
-                <span className="fit">
-                  <CountUp to={m.fit} suffix="%" />
-                </span>
-              </div>
-              <div className="why">{m.why}</div>
-            </div>
-          ))}
-        </div>
-      </Reveal>
-
-      <Reveal>
-        <div className="card">
-          <h2>Verified opportunities (demo dataset)</h2>
-          <p className="sub">Production connects verified employer feeds — DGR empanelment, RRB ESM quota, NSDC RPL</p>
-          {opps.map((o, i) => (
-            <div className="oppcard" key={i}>
-              <div>
-                <b>{o.org}</b> — {o.program}
-                <div className="meta">
-                  {o.type} · {o.location}
-                </div>
-              </div>
-              <span className="fit">
-                <CountUp to={o.fit} suffix="%" />
-              </span>
-            </div>
-          ))}
-        </div>
-      </Reveal>
-
-      <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
+      <div style={{ display: "flex", gap: 10, marginTop: 6 }} className="no-print">
         <button className="btn" onClick={reset}>
           ← New translation
         </button>
       </div>
 
-      <div className="footer">
+      <div className="footer no-print">
         🔒 Privacy-first by design: stateless server, zero storage, redaction before AI
         <br />
         <b>SecondMission</b> — built for Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI
       </div>
       <Chatbot profile={r} />
+      {showReveal && (
+        <TranslationReveal
+          themes={(r.competencies || []).slice(0, 4).map((c) => ({ from: c.name, to: c.civilian_equivalent }))}
+          civilianTitle={r.civilian_title}
+          onDone={() => setShowReveal(false)}
+        />
+      )}
     </div>
   );
 }
@@ -618,11 +507,11 @@ function TopBar({ mode }) {
         <div className="brand">
           <span className="mark">2</span> SecondMission
         </div>
-        <div className="tagline">Service skills, translated. — PS 08 · Pune Hacks 2026</div>
+        <div className="tagline">Your service skills, translated. — PS 08 · Pune Hacks 2026</div>
       </div>
-      <div className={"mode-dot " + (mode === "ai" ? "ai" : mode === "demo" ? "demo" : "")}>
+      <div className={"mode-dot " + (mode === "ai" ? "ai" : mode === "demo" ? "demo" : mode === "byok" ? "ai" : "")}>
         <span className="d" />
-        {mode === "ai" ? "AI engine live" : mode === "demo" ? "Offline demo mode" : "Privacy Guard ready"}
+        {mode === "ai" ? "AI engine live" : mode === "byok" ? "Your key · private" : mode === "demo" ? "Offline demo mode" : "Privacy Guard ready"}
       </div>
     </div>
   );

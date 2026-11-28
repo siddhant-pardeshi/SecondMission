@@ -53,27 +53,24 @@ Speak or type your service record — in **English, Hindi or Marathi** — and w
 The problem statement says: ***"Never request classified or operational details."***
 We didn't put that on a slide — **we built it into the product**, and it runs on stage:
 
-```jsonc
-// INPUT (deliberately sensitive, from our live demo)
-"Served 10 years as Naik in Army signals... Operation Rhino, unit 22 movement
- schedule, serial number AX4471KQ."
+```
+INPUT (deliberately sensitive, from our live demo):
+"Served 10 years as Naik in Army signals... Operation Rhino, unit 22
+ movement schedule, serial number AX4471KQ."
 
-// OUTPUT — intercepted BEFORE any AI processing
-{
-  "redacted_count": 4,
-  "findings": [
-    { "cat": "Operation name",   "sample": "Operation Rhino" },
-    { "cat": "Unit designation", "sample": "unit 22" },
-    { "cat": "Equipment serial", "sample": "serial number AX4471KQ" },
-    { "cat": "Movement detail",  "sample": "movement schedule" }
-  ]
-}
+OUTPUT — intercepted BEFORE any AI processing:
+🛡 Privacy Guard — 4 sensitive item(s) redacted:
+   • Operation name ×1 · Unit designation ×1
+   • Equipment serial ×1 · Movement detail ×1
 ```
 
-Sensitive spans are **replaced with █ blocks**, the veteran sees *exactly* what was redacted and
-why, and only sanitized text continues down the pipeline. The guard is plain regex — auditable,
-O(n), zero-dependency, and it runs **client-side for instant feedback** *and* server-side as the
-authoritative gate.
+Sensitive spans are **replaced with █ blocks**. Reports show **categories and counts only —
+never raw or truncated samples of sensitive content**. Only sanitized text continues down the
+pipeline: client screening for instant feedback, server re-screening as defense in depth, and
+the chatbot screens its own message echo **and prompt history** before any BYOK or server call.
+The guard is plain regex — auditable, O(n), zero-dependency.
+
+The full test matrix lives in [`docs/PRIVACY_REGRESSION.md`](docs/PRIVACY_REGRESSION.md).
 
 ```
 input → [ 🛡 screenText() ] → sanitized text only → [ AI / offline engine ] → profile
@@ -81,6 +78,22 @@ input → [ 🛡 screenText() ] → sanitized text only → [ AI / offline engin
 ```
 
 ---
+
+## 🎬 The Command Center — five acts
+
+The result screen is composed as one cinematic scene, not a card pile:
+
+| Act | Name | What happens |
+|---|---|---|
+| **I** | *Your experience did not disappear* | Protected intake studio — on-device screening status, language, voice, honest AI-source line |
+| **II** | *We protect the story first* | Calm redaction interruption → "safe to translate" confirmation |
+| **III** | *Service signal → civilian value* | A short, skippable reveal: safe themes draw into civilian strengths (auto-skipped under reduced motion) |
+| **IV** | *You are not starting from zero* | **Skill Passport** (printable credential) · **Translation Trace** (explainable AI) · **Strength Constellation** (keyboard-accessible radar) · **Readiness Compass** (explained factors, never a fake score) · **Recruiter evidence** |
+| **V** | *The next mission* | **30/60/90 Transition Campaign** (session-only progress, nothing stored) · **Opportunity War Room** (honest "sample data" lanes) · **Human Handoff** (exportable mentor briefing — you own what's shared) |
+
+**The 75-second demo path:** load the sensitive example → guard redacts it live → translate →
+Act III reveal → passport + constellation → one bullet + one role lane + the campaign → one
+Mission Control coaching action → "and it works offline."
 
 ## ⚡ Features, in depth
 
@@ -207,22 +220,27 @@ Add one to light up the full AI engine:
 ```
 secondmission/
 ├── app/
-│   ├── page.jsx               # cinematic UI: splash, aurora, reveals, radar, BYOK flow
+│   ├── page.jsx               # five-act flow: intake → privacy signal → reveal → command center
 │   ├── layout.jsx             # Anton/Inter display fonts
-│   ├── globals.css            # GTA-VI-grade animation system (grain, sweeps, draw-ons)
+│   ├── globals.css            # full design + motion system (~1870 lines)
 │   └── api/
 │       ├── translate/route.js # guardrail → LLM → fallback chain (stateless)
 │       └── ai/route.js        # chat + 6 AI actions, guardrail on all free text
 ├── components/
-│   └── Chatbot.jsx            # Mission Control: 12-emotion mascot, drag, BYOK settings
+│   ├── Chatbot.jsx            # Mission Control: 12-emotion mascot, drag, BYOK settings
+│   ├── CommandCenter.jsx      # Acts IV–V: passport, trace, constellation, compass,
+│   │                          #   evidence, campaign, war room, handoff
+│   └── TranslationReveal.jsx  # Act III skippable transformation sequence
 ├── lib/
-│   ├── guardrail.js           # 🛡 sensitive-term screening + redaction
+│   ├── guardrail.js           # 🛡 sensitive-term screening (categories + counts ONLY)
 │   ├── llm.js                 # server client (literal endpoint, SSRF-safe by construction)
 │   ├── byok.js                # 🔑 browser-direct provider calls (free + paid), test
 │   ├── prompts.js             # shared prompt builders (server + browser)
 │   ├── offlineActions.js      # offline generators for every AI action + chat brain
 │   ├── demoMode.js            # offline dictionary translator
-│   └── opportunities.js       # seeded verified-opportunity dataset + matcher
+│   └── opportunities.js       # seeded opportunity dataset + matcher
+├── docs/
+│   └── PRIVACY_REGRESSION.md  # the 12-point privacy test matrix
 └── assets/
     ├── banner.svg             # animated repo banner
     └── event-banner.avif      # official Pune Hacks 2026 banner

@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { buildChatPrompt, buildActionPrompt } from "@/lib/prompts";
 import { offlineChat, offlineAction } from "@/lib/offlineActions";
 import { readByok, saveByok, clearByok, testByok, byokChat, PROVIDERS } from "@/lib/byok";
+import { screenText } from "@/lib/guardrail";
 
 /* ============================================================
    12 EMOTIONS — one for every user move
@@ -327,7 +328,11 @@ export default function Chatbot({ profile }) {
         if (!greeted.current) {
           greeted.current = true;
           pushBot(
-            "🫡 **Reporting for duty!** I'm Mission Control — your AI career coach.\n\nI know your SecondMission profile, so ask me anything: resumes, interviews, skill gaps, civilian job strategy. Or tap a quick action below.\n\n⚙ Want fully AI-written answers? Configure a **free** API key (Groq / OpenRouter / GLM-flash) — your key never leaves your browser."
+            "🫡 **Reporting for duty!** I'm Mission Control — your AI career coach.\n\n" +
+              (profile?.civilian_title
+                ? `I can see your profile: **${profile.civilian_title}**. Try 📝 Cover letter, 🎤 Mock interview — or ask me to explain any strength on your radar.\n\n`
+                : "Translate your service record first and I'll coach you from it.\n\n") +
+              "⚙ Want fully AI-written answers? Configure a **free** API key (Groq / OpenRouter / GLM-flash) — your key never leaves your browser."
           );
         }
         setTimeout(() => inputRef.current?.focus(), 350);
@@ -342,12 +347,16 @@ export default function Chatbot({ profile }) {
   const callAI = useCallback(
     async (action, payload) => {
       let errNote = null;
+      // PRIVACY GUARD — screen chat history before ANY prompt is built or transmitted
+      const safeHistory = historyRef.current
+        .slice(-8)
+        .map((m) => (m.role === "user" ? { ...m, text: screenText(m.text).sanitized } : m));
       const by = readByok();
       if (by?.key) {
         try {
           const built =
             action === "chat"
-              ? buildChatPrompt({ message: payload.message, history: historyRef.current, profile })
+              ? buildChatPrompt({ message: payload.message, history: safeHistory, profile })
               : buildActionPrompt(action, payload, profile);
           const text = await byokChat(by, built);
           return { text, mode: "byok" };
@@ -359,7 +368,7 @@ export default function Chatbot({ profile }) {
         const r = await fetch("/api/ai", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action, payload, profile, history: historyRef.current.slice(-8) }),
+          body: JSON.stringify({ action, payload, profile, history: safeHistory }),
         });
         if (r.ok) {
           const j = await r.json();
@@ -378,26 +387,39 @@ export default function Chatbot({ profile }) {
 
   async function send(rawText) {
     if (typingRef.current) return;
+    // PRIVACY GUARD — the user's own words are sanitized before echo, history, or any prompt
+    const { sanitized: safeText, findings: localFindings } = screenText(rawText || "");
+    const text = safeText.trim();
     let action = null;
     let payload = {};
-    let display = rawText;
+    let display = safeText;
     if (staged) {
       action = staged.id;
-      payload = { message: rawText, target: rawText, company: rawText };
-      display = staged.label + (rawText ? ` — ${rawText}` : "");
+      payload = { message: safeText, target: safeText, company: safeText };
+      display = staged.label + (text ? ` — ${text}` : "");
       setStaged(null);
     } else {
-      payload = { message: rawText };
+      payload = { message: safeText };
     }
-    const text = (rawText || "").trim();
     if (!action && !text) return;
 
-    setMessages((m) => [...m, { role: "user", text: display || text }]);
+    setMessages((m) => [...m, { role: "user", text: display }]);
     setInput("");
     setTyping(true);
     typingRef.current = true;
     setEmotion("excited");
     thinkT.current = setTimeout(() => typingRef.current && setEmotion("thinking"), 700);
+
+    if (localFindings.length) {
+      pushBot(
+        "🛡 **Privacy Guard** — " +
+          localFindings.reduce((s, f) => s + f.count, 0) +
+          " sensitive item(s) redacted on this device before anything left your browser:\n" +
+          localFindings.map((f) => `• ${f.cat}${f.count > 1 ? ` ×${f.count}` : ""}`).join("\n"),
+        { mode: "guard" }
+      );
+      setEmotion("surprised");
+    }
 
     const res = await callAI(action || "chat", payload);
 
@@ -408,8 +430,8 @@ export default function Chatbot({ profile }) {
     if (res.error) pushBot("⚠️ " + res.error, { mode: "error" });
     if (res.findings?.length) {
       pushBot(
-        "🛡 **Privacy Guard** redacted sensitive details before processing:\n" +
-          res.findings.map((f) => `• ${f.cat} — "${f.sample}"`).join("\n"),
+        "🛡 **Privacy Guard** (server re-check) redacted sensitive details before processing:\n" +
+          res.findings.map((f) => `• ${f.cat}${f.count > 1 ? ` ×${f.count}` : ""}`).join("\n"),
         { mode: "guard" }
       );
       setEmotion("surprised");
@@ -481,7 +503,7 @@ export default function Chatbot({ profile }) {
     <>
       {/* ---------- chat window ---------- */}
       {open && (
-        <div className={"bot-panel" + (panel.pos ? " dragged" : "")} style={panelStyle}>
+        <div className={"bot-panel" + (panel.pos ? " dragged" : "")} style={panelStyle} role="dialog" aria-label="Mission Control — AI career coach">
           <div
             className="bot-head"
             onPointerDown={(e) => {
@@ -507,7 +529,7 @@ export default function Chatbot({ profile }) {
             </div>
           </div>
 
-          <div className="bot-caption">
+          <div className="bot-caption" aria-live="polite">
             <span className="bot-caption-emo">{emotion.toUpperCase()}</span> {caption}
           </div>
 
@@ -605,10 +627,15 @@ export default function Chatbot({ profile }) {
 
       {/* ---------- floating draggable mascot button ---------- */}
       {!open && (
-        <div
+        <button
+          type="button"
           className="bot-fab"
           style={fabStyle}
           title="Mission Control — drag me anywhere!"
+          aria-label="Open Mission Control, your AI career coach. Draggable."
+          onClick={(e) => {
+            if (e.detail === 0) toggleOpen(); // keyboard activation
+          }}
           onPointerDown={(e) => {
             dragMoved.current = false;
             fab.start(e, { w: 64, h: 64, defaultRight: 84, defaultBottom: 104 }, () => {
@@ -623,7 +650,7 @@ export default function Chatbot({ profile }) {
           <Mascot emotion={emotion} size={48} />
           <span className="bot-fab-badge">AI</span>
           <span className="bot-fab-hint">drag me</span>
-        </div>
+        </button>
       )}
     </>
   );
