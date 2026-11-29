@@ -1,30 +1,41 @@
 import { NextResponse } from "next/server";
 import { callLLM } from "@/lib/llm";
-import { screenText } from "@/lib/guardrail";
+import { deepScreen, mergeFindings, screenText } from "@/lib/guardrail";
 import { buildChatPrompt, buildActionPrompt, listActions } from "@/lib/prompts";
 import { offlineAction, offlineChat } from "@/lib/offlineActions";
+import { checkRateLimit } from "@/lib/rateLimit";
+
+const KNOWN_ACTIONS = new Set(["chat", "coverletter", "linkedin", "pitch", "gap", "ats", "interview"]);
 
 export async function POST(req) {
+  // abuse/cost control (per-instance; edge/WAF limits are the next stage)
+  const rl = checkRateLimit(req, { limit: 40, windowMs: 300000, key: "ai" });
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: "Rate limit reached. Please try again shortly." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfter) } }
+    );
+  }
+
   const body = await req.json().catch(() => ({}));
   const action = String(body.action || "chat");
-  const profile = body.profile && typeof body.profile === "object" ? body.profile : null;
-  const rawPayload = body.payload && typeof body.payload === "object" ? body.payload : {};
-  const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
 
-  // PRIVACY GUARD — every user-typed free text is screened before any AI sees it.
-  const findings = [];
-  const cleanField = (v) => {
-    if (!v) return v;
-    const { sanitized, findings: f } = screenText(String(v).slice(0, 1200));
-    findings.push(...f);
-    return sanitized;
-  };
-  const payload = {
-    ...rawPayload,
-    message: cleanField(rawPayload.message),
-    target: cleanField(rawPayload.target),
-    company: cleanField(rawPayload.company),
-  };
+  // strict action allowlist — unknown actions get a safe, explicit 400
+  if (!KNOWN_ACTIONS.has(action)) {
+    return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  }
+
+  // SERVER-BOUNDARY CANONICALIZATION — deep-screen profile, payload AND history.
+  // A direct caller can put sensitive data anywhere in this JSON; every string
+  // is screened and capped here, regardless of what the browser did.
+  const ds = deepScreen(
+    { payload: body.payload, profile: body.profile, history: body.history },
+    { maxStr: 1600, maxItems: 40, maxDepth: 4 }
+  );
+  const payload = ds.sanitized.payload || {};
+  const profile = ds.sanitized.profile || null;
+  const history = Array.isArray(ds.sanitized.history) ? ds.sanitized.history.slice(-8) : [];
+  const findings = [...ds.findings];
 
   let text = null;
   try {
@@ -32,20 +43,29 @@ export async function POST(req) {
       action === "chat"
         ? buildChatPrompt({ message: payload.message, history, profile })
         : buildActionPrompt(action, payload, profile);
-    text = await callLLM({ system: built.system, user: built.user, temperature: action === "chat" ? 0.7 : 0.5 });
+    text = await callLLM({ system: built.system, user: built.user, temperature: action === "chat" ? 0.7 : 0.5, json: false });
   } catch {
     // fall through
   }
 
   const mode = text ? "ai" : "offline";
   if (!text) {
-    text =
-      action === "chat"
-        ? offlineChat(payload.message, profile)
-        : offlineAction(action, payload, profile);
+    text = action === "chat" ? offlineChat(payload.message, profile) : offlineAction(action, payload, profile);
   }
 
-  return NextResponse.json({ text, mode, action, findings, redacted_count: findings.length });
+  // OUTPUT RE-SCREENING — even deterministic/AI output is screened before it ships.
+  const os = screenText(String(text).slice(0, 6000));
+  text = os.sanitized;
+  findings.push(...os.findings);
+
+  const allFindings = mergeFindings([findings]);
+  return NextResponse.json({
+    text,
+    mode,
+    action,
+    findings: allFindings,
+    redacted_count: allFindings.reduce((s, f) => s + f.count, 0),
+  });
 }
 
 export async function GET() {

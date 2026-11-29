@@ -112,7 +112,7 @@ function PrivacySignal({ findings }) {
           </span>
         ))}
       </div>
-      <span className="safe-line">The protected details are replaced with █ blocks and never reach any AI or server. Safe to translate when you're ready.</span>
+      <span className="safe-line">Protected details are replaced with █ blocks before anything is forwarded — the translation engine only ever sees sanitized text.</span>
     </div>
   );
 }
@@ -231,6 +231,9 @@ export default function Home() {
   // keep a ref of the current view for the voice command bus
   useEffect(() => {
     viewRef.current = view;
+    if (view === "result") {
+      setTimeout(() => document.getElementById("result-title")?.focus(), 350);
+    }
   }, [view]);
 
   // voice engine wiring: TTS ↔ soundtrack ducking + speaking flag
@@ -349,10 +352,14 @@ export default function Home() {
   }
 
   function reset() {
+    // privacy-first reset: the service record is cleared by default
     setView("input");
     setResult(null);
     setError(null);
     setShowReveal(false);
+    setText("");
+    setInterim("");
+    setTimeout(() => document.getElementById("svc-input")?.focus(), 80);
   }
 
   /* ============================================================
@@ -371,11 +378,17 @@ export default function Home() {
   }
 
   function cycleMusic() {
-    const order = ["off", "lofi", "synth"];
+    const order = ["off", "lofi", "synth", "dream"];
     const next = order[(order.indexOf(musicState) + 1) % order.length];
     const st = setMusic(next);
     showToast(
-      st === "off" ? "🎵 Music off" : st === "lofi" ? "🎵 Lo-fi focus · on (ducks under voice)" : "🎛 Synth drive · on (ducks under voice)"
+      st === "off"
+        ? "🎵 Music off"
+        : st === "lofi"
+        ? "🎵 Lo-fi focus · on (ducks under voice)"
+        : st === "synth"
+        ? "🎛 Synth drive · on (ducks under voice)"
+        : "🌙 Dream ambient · on (ducks under voice)"
     );
     blip(660);
   }
@@ -618,9 +631,10 @@ export default function Home() {
         <div className="privacy-note rise" style={{ "--i": 4 }}>
           <span>🛡</span>
           <span>
-            <b>The Privacy Guard screens first.</b> Unit numbers, operation names, deployment
-            details and grid references are redacted <i>on this device, before any request</i>. We
-            never ask for operational information — the system refuses it even if offered.
+            <b>First-pass screen, on this device.</b> Unit numbers, operation names, deployment
+            details and personal identifiers are redacted <i>before anything is forwarded</i> — it's
+            a smart safety net, not a guarantee, so review the sanitized draft before continuing.
+            Voice input uses your browser's speech service; <b>typing is the most private option.</b>
           </span>
         </div>
 
@@ -711,9 +725,9 @@ export default function Home() {
       <TopBar mode={r.mode} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={() => setJarvisOn((v) => !v)} />
 
       <div className="resulthead">
-        <h1>{r.civilian_title || "Civilian Profile"}</h1>
-        <span className="chip green">✅ Ready for recruiters</span>
-        <span className="chip">🛡 Guard: {r.redacted_count || 0} protected</span>
+        <h1 id="result-title" tabIndex={-1}>{r.civilian_title || "Civilian Profile"}</h1>
+        <span className="chip green">📝 Draft — review before sharing</span>
+        <span className="chip">🛡 Guard: {r.redacted_count || 0} screened</span>
         <span className="chip">🎯 {oppsCount} lanes</span>
       </div>
       {r.verdict && <p className="verdict">{r.verdict}</p>}
@@ -769,7 +783,7 @@ function TopBar({ mode, wish, musicState, onCycleMusic, jarvisOn, onToggleJarvis
             onClick={onCycleMusic}
             aria-label={"Soundtrack: " + musicState + ". Click to cycle off, lo-fi, synth."}
           >
-            {musicState === "lofi" ? "🎵 LO-FI" : musicState === "synth" ? "🎛 SYNTH" : "🎵 MUSIC"}
+            {musicState === "lofi" ? "🎵 LO-FI" : musicState === "synth" ? "🎛 SYNTH" : musicState === "dream" ? "🌙 DREAM" : "🎵 MUSIC"}
           </button>
           <button
             type="button"

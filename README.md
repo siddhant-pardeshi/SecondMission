@@ -13,7 +13,7 @@
 [![Voice EN·HI·MR](https://img.shields.io/badge/Voice-EN·हिंदी·मराठी-f5a623)](#-multilingual-voice)
 [![Pune Hacks 2026](https://img.shields.io/badge/Pune_Hacks_2026-PS_08_ Winner_Build-ff3d8b)](#-built-for)
 [![Live on Vercel](https://img.shields.io/badge/▲_LIVE-secondmission.vercel.app-black?logo=vercel)](https://secondmission.vercel.app)
-[![Tests](https://img.shields.io/badge/tests-33%2F33_passing-35d07f)](tests/unit.mjs)
+[![Tests](https://img.shields.io/badge/tests-52%2F52_passing-35d07f)](tests/unit.mjs)
 
 **PS 08 — Military · Veterans & Transition** · Nerds Room × PW IOI · Pune Hacks 2026
 
@@ -58,9 +58,9 @@ Prefer YouTube-style player? <a href="docs/walkthrough.mp4">Direct link →</a><
 Speak or type your service record — in **English, Hindi or Marathi** — and watch it become:
 
 - 🧭 a **competency radar** across 6 civilian domains
-- 📄 a **recruiter-ready resume** with achievement bullets
+- 📄 an **editable civilian-career draft** with achievement bullets — *review before sharing*
 - 🎯 **matched civilian roles** with fit scores
-- ✅ **verified opportunities** — DGR-empanelled employers, Railway ESM quotas, NSDC certifications
+- 🧭 **pathways to verify** — DGR empanelment, Railway ESM quotas, NSDC certifications (sample data, honestly labelled; always confirm on the official source)
 - 📋 a one-click **resume export**
 
 …all while a built-in **🛡 Privacy Guard** makes sure classified service details *never* reach the AI.
@@ -123,7 +123,7 @@ Mission Control coaching action → "and it works offline."
 | 📊 **Competency radar** | Service experience mapped to 6 civilian domains — Leadership · Operations · Technical · Safety · Communication · Administration | Makes invisible military capability *visible* to recruiters in one glance. |
 | 📄 **Resume translation** | Military duties → civilian skill language + achievement bullets, exportable as `.md` | The actual barrier: recruiter-keyword translation. One click. |
 | 🎯 **Role matching** | Deterministic scoring against civilian role families (Operations Supervisor, Safety Officer, Maintenance Lead…) | Transparent fit scores — not a black box. |
-| ✅ **Verified opportunities** | Seeded demo dataset referencing real programs: **DGR empanelment, RRB ESM quota, NSDC RPL**, veteran hiring tracks | Honest today, feed-connected in production — the sustainability loop from the PS. |
+| 🧭 **Pathways (verify before applying)** | Seeded demo dataset referencing real programs: **DGR empanelment, RRB ESM quota, NSDC RPL**, veteran hiring tracks — every lane labelled sample data | Honest today, feed-connected in production — the sustainability loop from the PS. |
 | ⚡ **Offline-proof demo mode** | No API key? Provider down? Venue Wi-Fi dead? A deterministic dictionary translator produces the full structured profile | The pitch **cannot die**. The amber "offline" dot states it honestly. |
 | 🤖 **AI Career Coach** | Context-aware chatbot ("Mission Control") that sees your live profile and answers resume/interview/strategy questions | A coach that knows *your* translation, not a generic bot. |
 | 📝 **AI Cover Letter · 💼 LinkedIn About · 🚀 Elevator Pitch** | One-tap generators from the translated profile | The full application kit, not just a resume. |
@@ -153,6 +153,12 @@ const ENDPOINT = "https://api.openai.com/v1/chat/completions";
   gracefully, never crashes.
 - **Three-layer fallback**: AI engine → offline dictionary translator → client-side translator.
   Something always answers.
+- **Hardened public API**: deep screening of *every* incoming string (payload, profile,
+  history — recursively, with caps), server-side re-screening of model output, rate limits
+  with 429 + `Retry-After`, strict action allowlist (400 on unknown), 45s provider timeouts,
+  HTTPS-only custom endpoints, security headers (CSP, frame-deny, permissions-policy).
+- **Honest labels**: results ship as *"Draft — review before sharing"*; opportunities are
+  *"pathways to verify"*; the guard is described as a *first-pass screen*, not a guarantee.
 
 ### 🔑 Bring Your Own Key (BYOK) — free & paid
 
