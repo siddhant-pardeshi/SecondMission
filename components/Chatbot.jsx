@@ -5,7 +5,7 @@ import { buildChatPrompt, buildActionPrompt } from "@/lib/prompts";
 import { offlineChat, offlineAction } from "@/lib/offlineActions";
 import { readByok, hasDurableByok, saveByok, clearByok, testByok, byokChat, PROVIDERS } from "@/lib/byok";
 import { screenText } from "@/lib/guardrail";
-import { timeWish, readEl, hasDurableEl, saveEl, clearEl, testEl, EL_MODELS, EL_VOICE_PRESETS } from "@/lib/voice";
+import { timeWish, ttsMode, resolveTtsStatus } from "@/lib/voice";
 import { loadPrefs, savePrefs, clearPrefs } from "@/lib/prefs";
 
 /* ============================================================
@@ -252,11 +252,9 @@ export default function Chatbot({ profile }) {
   const [byok, setByok] = useState(null);
   const [draft, setDraft] = useState({ provider: "groq", key: "", model: "", baseUrl: "" });
   const [byokStatus, setByokStatus] = useState(null);
-  const [el, setEl] = useState(null);
-  const [elDraft, setElDraft] = useState({ key: "", voiceId: "FGY2WhTYpPnrIDTdsKH5", model: "eleven_turbo_v2_5" });
-  const [elStatus, setElStatus] = useState(null);
+  const [voiceMode, setVoiceMode] = useState(null); // "human" | "system" | null (resolving)
   const [rememberByok, setRememberByok] = useState(false);
-  const [rememberEl, setRememberEl] = useState(false);
+  const [prefsStatus, setPrefsStatus] = useState(null);
   const [prefs, setPrefs] = useState({ name: "", tone: "professional", goal: "" });
   const [prefsDraft, setPrefsDraft] = useState({ name: "", tone: "professional", goal: "" });
   const [lastServerMode, setLastServerMode] = useState(null);
@@ -275,26 +273,31 @@ export default function Chatbot({ profile }) {
   const fab = useDrag("sm_bot_fab_pos");
   const panel = useDrag("sm_bot_panel_pos");
 
-  /* byok + human-voice + preferences load + live refresh */
+  /* byok + voice mode + preferences load + live refresh */
   useEffect(() => {
     const load = () => {
       setByok(readByok());
-      setEl(readEl());
       setRememberByok(hasDurableByok());
-      setRememberEl(hasDurableEl());
       const p = loadPrefs();
       setPrefs(p);
       prefsRef.current = p;
     };
     load();
     window.addEventListener("sm-byok-changed", load);
-    window.addEventListener("sm-el-changed", load);
     window.addEventListener("sm-prefs-changed", load);
     return () => {
       window.removeEventListener("sm-byok-changed", load);
-      window.removeEventListener("sm-el-changed", load);
       window.removeEventListener("sm-prefs-changed", load);
     };
+  }, []);
+
+  /* human-voice status — server reports a boolean; no key ever reaches the UI */
+  useEffect(() => {
+    resolveTtsStatus();
+    const sync = () => setVoiceMode(ttsMode());
+    sync();
+    window.addEventListener("sm-tts-status", sync);
+    return () => window.removeEventListener("sm-tts-status", sync);
   }, []);
 
   /* history ref for prompt building */
@@ -359,7 +362,7 @@ export default function Chatbot({ profile }) {
         (profile?.civilian_title
           ? `I can see your profile: **${profile.civilian_title}**. Try 📝 Cover letter, 🎤 Mock interview — or ask me to explain any strength on your radar.\n\n`
           : "Translate your service record first and I'll coach you from it.\n\n") +
-        "⚙ Connect AI (free tiers work) or a human ElevenLabs voice — your keys stay on this device."
+        "⚙ Connect AI (free tiers work) — your keys stay on this device."
     );
   }
 
@@ -509,10 +512,6 @@ export default function Chatbot({ profile }) {
     setDraft(cur ? { ...cur } : { provider: "groq", key: "", model: "", baseUrl: "" });
     setByokStatus(null);
     setRememberByok(hasDurableByok());
-    const e = readEl();
-    setElDraft(e ? { ...e } : { key: "", voiceId: "FGY2WhTYpPnrIDTdsKH5", model: "eleven_turbo_v2_5" });
-    setRememberEl(hasDurableEl());
-    setElStatus(null);
     const p = loadPrefs();
     setPrefsDraft({ ...p });
     setSettingsOpen(true);
@@ -520,33 +519,12 @@ export default function Chatbot({ profile }) {
   }
   function savePrefsCfg() {
     savePrefs({ ...prefsDraft });
-    setElStatus({ ok: true, msg: "Preferences saved — local only, and disclosed to the AI when included." });
+    setPrefsStatus({ ok: true, msg: "Preferences saved — local only, and disclosed to the AI when included." });
   }
   function clearPrefsCfg() {
     clearPrefs();
     setPrefsDraft({ name: "", tone: "professional", goal: "" });
-    setElStatus({ ok: true, msg: "Personalisation cleared." });
-  }
-  async function saveElCfg() {
-    if (!String(elDraft.key || "").trim() || !String(elDraft.voiceId || "").trim()) {
-      setElStatus({ ok: false, msg: "API key and Voice ID are both required." });
-      return;
-    }
-    saveEl({ ...elDraft }, rememberEl);
-    setEl(readEl());
-    setElStatus({ ok: true, msg: "Saved in your browser only. Test it below 👇" });
-  }
-  async function doTestEl() {
-    setElStatus({ ok: null, msg: "Generating human voice…" });
-    const r = await testEl(elDraft);
-    setElStatus(r);
-    if (r.ok) setEmotionTemp("celebrating", 2200);
-    else setEmotionTemp("concerned", 2000);
-  }
-  function doClearEl() {
-    clearEl();
-    setEl(null);
-    setElStatus({ ok: true, msg: "Human voice removed — system voice takes over." });
+    setPrefsStatus({ ok: true, msg: "Personalisation cleared." });
   }
   async function saveSettings() {
     if (!String(draft.key).trim()) {
@@ -574,7 +552,7 @@ export default function Chatbot({ profile }) {
     setByokStatus({ ok: true, msg: "Key removed from this browser." });
   }
 
-  const voiceLabel = el?.key ? "Human voice" : "System voice";
+  const voiceLabel = voiceMode === "human" ? "Human voice" : "System voice";
   const statusLabel =
     (byok?.key ? "Your key · " + (PROVIDERS.find((p) => p.id === byok.provider)?.label.split(" (")[0] || byok.provider) + " · " : "") +
     voiceLabel;
@@ -666,39 +644,21 @@ export default function Chatbot({ profile }) {
 
               <div className="bs-divider" />
 
-              <div className="bs-title">🔊 Human voice — ElevenLabs (optional)</div>
-              <p className="bs-note">
-                Makes JARVIS and every spoken line sound like a real person. Your key stays{" "}
-                <b>only in this browser</b> and calls ElevenLabs directly — never through our server.
-                Free tier: ~10,000 credits/month. Voice works for English, Hindi and Marathi.
-              </p>
-              <label className="bs-label">API key (xi-api-key)</label>
-              <input className="bs-input" type="password" placeholder="sk_..." value={elDraft.key} onChange={(e) => setElDraft((d) => ({ ...d, key: e.target.value }))} />
-              <label className="bs-label">Voice — preset or paste any Voice ID</label>
-              <div className="bs-row" style={{ marginBottom: 6 }}>
-                {EL_VOICE_PRESETS.map((v) => (
-                  <button key={v.id} className={"qa" + (elDraft.voiceId === v.id ? " on" : "")} onClick={() => setElDraft((d) => ({ ...d, voiceId: v.id }))}>
-                    {v.label.split(" — ")[0]}
-                  </button>
-                ))}
-              </div>
-              <input className="bs-input" value={elDraft.voiceId} onChange={(e) => setElDraft((d) => ({ ...d, voiceId: e.target.value }))} placeholder="Voice ID (e.g. FGY2WhTYpPnrIDTdsKH5 = Laura)" />
-              <label className="bs-label">Model</label>
-              <select className="bs-input" value={elDraft.model} onChange={(e) => setElDraft((d) => ({ ...d, model: e.target.value }))}>
-                {EL_MODELS.map((m) => (
-                  <option key={m.id} value={m.id}>{m.label}</option>
-                ))}
-              </select>
-              {elStatus && <div className={"bs-status " + (elStatus.ok === true ? "ok" : elStatus.ok === false ? "bad" : "")}>{elStatus.msg}</div>}
-              <label className="bs-check">
-                <input type="checkbox" checked={rememberEl} onChange={(e) => setRememberEl(e.target.checked)} />
-                Remember voice key on this device
-              </label>
-              <div className="bs-row">
-                <button className="bs-btn primary" onClick={saveElCfg}>Save voice</button>
-                <button className="bs-btn" onClick={doTestEl}>Test voice</button>
-                <button className="bs-btn danger" onClick={doClearEl}>Remove</button>
-              </div>
+              <div className="bs-title">🔊 Voice — status</div>
+              {voiceMode === "human" ? (
+                <p className="bs-note">
+                  <b className="bs-status ok">Human voice enabled</b> — JARVIS and every spoken line
+                  use a natural ElevenLabs voice configured <b>server-side</b>. No key is stored in
+                  this browser. If credits run out or the service hiccups, the app drops to the
+                  system voice automatically. English, Hindi and Marathi supported.
+                </p>
+              ) : (
+                <p className="bs-note">
+                  <b className="bs-status">Using system voice</b> — your browser's built-in speech.
+                  Human voice activates automatically once the deployment is configured for it;
+                  nothing to paste here by design.
+                </p>
+              )}
 
               <div className="bs-divider" />
 
@@ -721,6 +681,7 @@ export default function Chatbot({ profile }) {
                 <button className="bs-btn primary" onClick={savePrefsCfg}>Save preferences</button>
                 <button className="bs-btn danger" onClick={clearPrefsCfg}>Clear personalisation</button>
               </div>
+              {prefsStatus && <div className={"bs-status " + (prefsStatus.ok ? "ok" : "bad")}>{prefsStatus.msg}</div>}
 
               <button className="bs-back" onClick={() => setSettingsOpen(false)}>← Back to chat</button>
             </div>

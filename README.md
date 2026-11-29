@@ -268,8 +268,9 @@ The Privacy Guard screens the transcript *before any AI request*, wherever it ca
 **⚙ AI Connections (session-first keys):** provider presets (OpenAI / Groq / OpenRouter /
 Z.ai GLM) with test + friendly diagnostics; keys default to **this session only** — "Remember
 on this device" is an explicit opt-in (shared-device warning included), Remove clears both
-stores. ElevenLabs human voice follows the same pattern. Advanced custom endpoints are
-HTTPS-only and carry a clear warning about where the sanitized prompt + key go.
+stores. Advanced custom endpoints are HTTPS-only and carry a clear warning about where the
+sanitized prompt + key go. **Human voice is different by design:** its key is server-side
+only — it is never asked for in the UI.
 
 **🧭 Personalisation (optional, local-only):** preferred name, communication style
 (Professional / Warm / Mission-inspired) and a current goal — stored only in your browser,
@@ -290,24 +291,44 @@ concerned (network error) · encouraging (offline mode active) · celebrating (v
 success) · sleepy (30s idle) · love (you say thanks) · curious (being dragged) — each with an
 aria-live caption. Drag the coach (and the window) anywhere; on mobile it's a bottom sheet.
 
-Modules behind it: `lib/voice.js` (TTS resolution incl. ElevenLabs, premium system voice,
-command grammar, wishes, speech cancel), `lib/vibe.js` (three-mood audio engine), `lib/prefs.js`
-(local-only personalisation), `lib/exporters.js` (shared resume/briefing builders).
+Modules behind it: `lib/voice.js` (TTS resolution — server human voice → premium system
+voice — command grammar, wishes, speech cancel), `lib/tts.js` (pure TTS validation,
+server config + friendly error mapping), `app/api/tts/route.js` (the secure proxy),
+`lib/vibe.js` (three-mood audio engine), `lib/prefs.js` (local-only personalisation),
+`lib/exporters.js` (shared resume/briefing builders).
 
-### 🔊 Human voice (ElevenLabs) — optional, 2-minute setup
+### 🔊 Human voice (ElevenLabs) — server-side, secure by design
 
 Makes JARVIS and every spoken line sound like a real person (works for English, Hindi and Marathi).
-Same trust model as everything else: **your key lives only in your browser** and calls ElevenLabs
-directly — never through our server.
+The trust model is the strictest in the project: **the API key lives only in server environment
+variables**. It is attached to outbound requests inside `app/api/tts/route.js` and **never reaches
+browser code, localStorage, URLs, logs or this documentation** — there is no key field in the UI
+on purpose. The browser only ever talks to its own origin (`/api/tts`), which validates input,
+caps text at 1,200 characters, rate-limits per IP, times out politely, and returns MP3.
 
-**Manual setup:**
-1. **ElevenLabs dashboard** → click your profile icon (bottom-left) → **API Keys** → *Create API Key* → copy it (`sk_...`).
-2. *(Optional, recommended)* → **Voices** → pick a female voice you like — **Laura** (young, sunny) or **Sarah** (soft, warm) → copy its **Voice ID** (visible in the voice's settings/URL).
-3. **In the app** → Mission Control chatbot → **⚙** → *🔊 Human voice (ElevenLabs)* → paste the API key + Voice ID → **Save voice** → **Test voice** (you'll hear her instantly).
-4. Talk to JARVIS or press 🔊 anywhere — the human voice takes over automatically; the system voice stays as the silent fallback.
+**Setup (2 minutes, server-side only):**
+1. **ElevenLabs dashboard** → profile icon (bottom-left) → **API Keys** → *Create API Key* → copy it (`sk_...`).
+2. *(Optional, recommended)* → **Voices** → pick a voice you like — **Laura** (young, sunny) or **Sarah** (soft, warm) → copy its **Voice ID** (visible in the voice's settings/URL).
+3. Create **`.env.local`** in the project root (git-ignored) — or add the same keys in **Vercel → Project → Settings → Environment Variables** for the live deployment:
+
+   ```env
+   ELEVENLABS_API_KEY=your_real_key_here
+   ELEVENLABS_VOICE_ID=FGY2WhTYpPnrIDTdsKH5
+   ELEVENLABS_MODEL_ID=eleven_turbo_v2_5
+   ```
+
+4. Restart (`npm run dev`) / redeploy. The chatbot header now reads **"Human voice"** and the ⚙
+   panel shows **"Human voice enabled"**. Talk to JARVIS or trigger any spoken line — the human
+   voice takes over automatically.
+
+**Graceful degradation:** leave the variables empty (or run out of credits, or hit a network
+hiccup) and every spoken line falls back silently to the **best premium system voice** —
+commands, ducking, cancellation and the speaking indicator all keep working. The UI states the
+truth either way: *"Human voice enabled"* or *"Using system voice."*
 
 **Free plan notes:** ~10,000 credits/month (≈8–16 minutes of speech with Turbo). Turbo v2.5 is
-multilingual, so Hindi/Marathi work with the same voice. Remove the key anytime from the same panel.
+multilingual, so Hindi/Marathi work with the same voice. Input is capped at 1,200 characters per
+utterance and voice requests are rate-limited per IP alongside the AI routes.
 
 ## 🏗 Architecture
 

@@ -1,9 +1,11 @@
 // SecondMission unit test suite — run: npm test (node tests/unit.mjs)
 // Covers: voice command grammar, exporters, guardrail contract (incl. PII +
 // lowercase variants + deepScreen), rate limiter, opportunity matcher,
-// language fallbacks (Hindi/Marathi), time wishes.
+// language fallbacks (Hindi/Marathi), time wishes, ElevenLabs TTS core
+// (request validation, length limit, server config, friendly errors).
 
-import { matchCommand, timeWish, elEndpoint } from "../lib/voice.js";
+import { matchCommand, timeWish } from "../lib/voice.js";
+import { elTtsEndpoint, validateTtsRequest, elConfig, buildElPayload, mapUpstreamError, MAX_TTS_CHARS } from "../lib/tts.js";
 import { buildResumeMd, buildMentorBriefing } from "../lib/exporters.js";
 import { screenText, deepScreen, mergeFindings } from "../lib/guardrail.js";
 import { checkRateLimit } from "../lib/rateLimit.js";
@@ -143,11 +145,56 @@ for (const [inp, expected] of ML) {
 t("example arg: उदाहरण दो", matchCommand("उदाहरण दो")?.args?.n === 2);
 t("cancel outranks stopListening", matchCommand("stop speaking")?.id === "cancel");
 
-// 7. ElevenLabs voice config
-t("EL: valid voice id builds endpoint", elEndpoint("FGY2WhTYpPnrIDTdsKH5") === "https://api.elevenlabs.io/v1/text-to-speech/FGY2WhTYpPnrIDTdsKH5");
-t("EL: rejects empty voice id", elEndpoint("") === null);
-t("EL: rejects junk voice id", elEndpoint("has space!!") === null);
-t("EL: rejects path traversal", elEndpoint("../../secret") === null);
+// 7. ElevenLabs TTS core — endpoint allowlist (server-side URL builder)
+t("EL: valid voice id builds endpoint", elTtsEndpoint("FGY2WhTYpPnrIDTdsKH5") === "https://api.elevenlabs.io/v1/text-to-speech/FGY2WhTYpPnrIDTdsKH5");
+t("EL: rejects empty voice id", elTtsEndpoint("") === null);
+t("EL: rejects junk voice id", elTtsEndpoint("has space!!") === null);
+t("EL: rejects path traversal", elTtsEndpoint("../../secret") === null);
+t("EL: rejects query injection", elTtsEndpoint("FGY2WhTYpPnrIDTdsKH5?x=1") === null);
+
+// 7b. TTS request validation — invalid input, length limit, language
+t("TTS: rejects missing text", validateTtsRequest({}) .ok === false);
+t("TTS: rejects non-string text", validateTtsRequest({ text: 42 }).ok === false);
+t("TTS: rejects empty text", validateTtsRequest({ text: "" }).ok === false);
+t("TTS: rejects whitespace-only text", validateTtsRequest({ text: "   \n  " }).ok === false);
+t("TTS: rejects text over 1200 chars", validateTtsRequest({ text: "a".repeat(MAX_TTS_CHARS + 1) }).ok === false);
+t("TTS: accepts exactly 1200 chars", validateTtsRequest({ text: "a".repeat(MAX_TTS_CHARS) }).ok === true);
+t("TTS: trims surrounding whitespace", validateTtsRequest({ text: "  hello  " }).text === "hello");
+t("TTS: default language is en", validateTtsRequest({ text: "hi" }).lang === "en");
+t("TTS: accepts en/hi/mr", ["en", "hi", "mr"].every((l) => validateTtsRequest({ text: "x", lang: l }).lang === l));
+t("TTS: normalizes language case", validateTtsRequest({ text: "x", lang: "HI" }).lang === "hi");
+t("TTS: rejects unsupported language", validateTtsRequest({ text: "x", lang: "fr" }).ok === false);
+
+// 7c. Outbound payload — text is capped before it ever reaches the provider
+const longPayload = buildElPayload("b".repeat(1500));
+t("TTS: payload text capped at 1200", longPayload.text.length === 1200);
+t("TTS: payload model defaults to turbo v2.5", buildElPayload("hi").model_id === "eleven_turbo_v2_5");
+
+// 7d. Server config — key/voice read from env ONLY, never hardcoded
+const savedEnv = { k: process.env.ELEVENLABS_API_KEY, v: process.env.ELEVENLABS_VOICE_ID, m: process.env.ELEVENLABS_MODEL_ID };
+process.env.ELEVENLABS_API_KEY = "";
+delete process.env.ELEVENLABS_API_KEY;
+t("EL config: missing env → not configured", elConfig() === null);
+process.env.ELEVENLABS_API_KEY = "test-only-fake-key-value";
+process.env.ELEVENLABS_VOICE_ID = "has space!!";
+t("EL config: malformed voice id → not configured", elConfig() === null);
+process.env.ELEVENLABS_VOICE_ID = "FGY2WhTYpPnrIDTdsKH5";
+const cfg = elConfig();
+t("EL config: valid env → configured", cfg !== null && cfg.key === "test-only-fake-key-value" && cfg.voiceId === "FGY2WhTYpPnrIDTdsKH5");
+t("EL config: model defaults to turbo v2.5", cfg.model === "eleven_turbo_v2_5");
+process.env.ELEVENLABS_MODEL_ID = "eleven_flash_v2_5";
+t("EL config: model override honored", elConfig().model === "eleven_flash_v2_5");
+if (savedEnv.k === undefined) delete process.env.ELEVENLABS_API_KEY; else process.env.ELEVENLABS_API_KEY = savedEnv.k;
+if (savedEnv.v === undefined) delete process.env.ELEVENLABS_VOICE_ID; else process.env.ELEVENLABS_VOICE_ID = savedEnv.v;
+if (savedEnv.m === undefined) delete process.env.ELEVENLABS_MODEL_ID; else process.env.ELEVENLABS_MODEL_ID = savedEnv.m;
+
+// 7e. Friendly upstream errors — static strings, never echo credentials
+const err401 = mapUpstreamError(401);
+t("EL errors: 401 is friendly + fallback language", typeof err401 === "string" && err401.includes("system voice"));
+t("EL errors: no key material in messages", ["sk_", "xi-api-key", "test-only-fake-key-value"].every((bad) => !err401.includes(bad)));
+t("EL errors: 429 mentions credits", mapUpstreamError(429).includes("credits"));
+t("EL errors: 422 mentions misconfig", mapUpstreamError(422).includes("isconfigured"));
+t("EL errors: 5xx → service unavailable", mapUpstreamError(503).includes("unavailable"));
 
 console.log("");
 console.log(pass + "/" + total + " unit tests passed" + (pass === total ? " ✓" : " ✗ — FIX REQUIRED"));
