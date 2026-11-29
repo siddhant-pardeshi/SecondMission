@@ -13,7 +13,7 @@ out/
 .vercel
 
 # user-owned task artifacts and local caches — never publish
-ZAI_*.txt
+*_SUPER_PROMPT.txt
 SECOND_MISSION_LEGENDARY_SUPER_PROMPT.txt
 tmp/
 docs/pitch/.DS_Store
