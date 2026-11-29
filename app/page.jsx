@@ -2,15 +2,17 @@
 
 import { useState, useRef, useEffect } from "react";
 import { screenText, mergeFindings } from "@/lib/guardrail";
-import { localTranslate, RADAR_CATS } from "@/lib/demoMode";
+import { localTranslate } from "@/lib/demoMode";
 import { safeJson } from "@/lib/llm";
 import { readByok, byokChat, PROVIDERS } from "@/lib/byok";
 import { buildTranslatePrompt } from "@/lib/prompts";
 import { matchCommand, timeWish, speak as premiumSpeak, cancelSpeech, setDuckHandler, setSpeakingHandler, primeVoices, COMMAND_HELP } from "@/lib/voice";
-import { toggleVibe, setDuck, blip } from "@/lib/vibe";
+import { toggleVibe, setDuck, blip, cue } from "@/lib/vibe";
 import { buildResumeMd } from "@/lib/exporters";
 import { matchOpportunities } from "@/lib/opportunities";
-import Chatbot from "@/components/Chatbot";
+import MascotDock from "@/components/MascotDock";
+import VfxOverlay from "@/components/VfxOverlay";
+import TourLayer from "@/components/TourLayer";
 import TranslationReveal from "@/components/TranslationReveal";
 import CommandCenter from "@/components/CommandCenter";
 
@@ -131,42 +133,6 @@ function Ticker() {
         {run}
       </div>
     </div>
-  );
-}
-
-/* ---------- competency radar (input to constellation section is in CommandCenter) ---------- */
-function Radar({ levels }) {
-  const cx = 150;
-  const cy = 128;
-  const R = 95;
-  const pt = (i, r) => {
-    const ang = ((-90 + i * 60) * Math.PI) / 180;
-    return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)];
-  };
-  const hex = (r) =>
-    Array.from({ length: 6 }, (_, i) => pt(i, r).map((n) => n.toFixed(1)).join(",")).join(" ");
-  const inner = (lvl) => 18 + (Math.max(0, Math.min(5, lvl)) / 5) * (R - 18);
-  const dataPts = RADAR_CATS.map((c, i) => pt(i, inner(levels[c] || 0)).map((n) => n.toFixed(1)).join(",")).join(" ");
-
-  return (
-    <svg viewBox="0 0 300 272" width="300" height="272" role="img" aria-label="Competency radar">
-      {[0.25, 0.5, 0.75, 1].map((f, i) => (
-        <polygon key={f} className="radar-ring" style={{ "--i": i }} points={hex(R * f)} fill="none" stroke="#1e2c47" />
-      ))}
-      {RADAR_CATS.map((c, i) => {
-        const [x, y] = pt(i, R);
-        return <line key={c} className="radar-axis" style={{ "--i": i }} x1={cx} y1={cy} x2={x} y2={y} stroke="#1e2c47" />;
-      })}
-      <polygon className="radar-poly" points={dataPts} fill="rgba(245,166,35,0.20)" stroke="#f5a623" strokeWidth="2" />
-      {RADAR_CATS.map((c, i) => {
-        const [x, y] = pt(i, R + 20);
-        return (
-          <text key={c} x={x} y={y} textAnchor="middle" fontSize="11" fill="#93a3c4">
-            {c}
-          </text>
-        );
-      })}
-    </svg>
   );
 }
 
@@ -367,6 +333,11 @@ export default function Home() {
     try {
       window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
     } catch {}
+    // milestone celebration — stylized, capped, cancellable (see VfxOverlay)
+    try {
+      window.dispatchEvent(new CustomEvent("sm-vfx", { detail: { type: "tracers" } }));
+    } catch {}
+    cue("success");
   }
 
   function reset() {
@@ -643,154 +614,156 @@ export default function Home() {
     </>
   );
 
-  if (view === "input") {
-    return (
-      <div className="wrap view-fade">
-        {chrome}
-        {splash && <Splash onDone={closeSplash} />}
+  // result view data — computed for either branch of the single render tree
+  const r = view === "result" ? result || localTranslate("", lang) : null;
+  const oppsCount = r ? matchOpportunities(r).length : 0;
 
-        <TopBar mode={null} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={toggleJarvis} />
-        <Ticker />
-
-        <h1 className="hero-title">
-          {["Your", "experience"].map((w, i) => (
-            <span key={i} className="rise" style={{ "--i": i, marginRight: "0.28em" }}>
-              {w}
-            </span>
-          ))}
-          <span className="grad rise" style={{ "--i": 2 }}>
-            did not disappear.
-          </span>
-        </h1>
-        <p className="hero-sub rise" style={{ "--i": 3 }}>
-          Speak or type your service record — we screen it on this device, redact anything
-          sensitive, then translate it into civilian competencies, a recruiter-ready resume and
-          matched opportunities. <b>English, Hindi or Marathi.</b>
-        </p>
-
-        <div className="privacy-note rise" style={{ "--i": 4 }}>
-          <span>🛡</span>
-          <span>
-            <b>First-pass screen, on this device.</b> Unit numbers, operation names, deployment
-            details and personal identifiers are redacted <i>before anything is forwarded</i> — it's
-            a smart safety net, not a guarantee, so review the sanitized draft before continuing.
-            Voice input uses your browser's speech service; <b>typing is the most private option.</b>
-          </span>
-        </div>
-
-        <Reveal>
-          <div className="card intake">
-            <div className="intake-head">
-              <span className="intake-tag">PROTECTED INTAKE</span>
-              {LANGS.map((l) => (
-                <button key={l.code} className={"chip " + (lang === l.code ? "on" : "")} onClick={() => setLang(l.code)} aria-pressed={lang === l.code}>
-                  🎙 {l.label}
-                </button>
-              ))}
-            </div>
-
-            <label className="visually-hidden" htmlFor="svc-input">Your service record</label>
-            <textarea
-              id="svc-input"
-              className="textarea"
-              placeholder="Describe your service: role, years, what you managed, led, maintained, trained…"
-              value={text + (interim ? " " + interim : "")}
-              onChange={(e) => setText(e.target.value)}
-              readOnly={listening}
-            />
-
-            <PrivacySignal findings={preview.findings} />
-
-            <div className="mic-row">
-              <button className={"mic " + (listening ? "listening" : "")} onClick={toggleMic} title="Voice input" aria-label={listening ? "Stop voice input" : "Start voice input"}>
-                🎤
-              </button>
-              <div>
-                <div className="mic-hint">
-                  {listening ? "Listening… speak your service experience." : "Tap the mic to speak, or just type."}
-                </div>
-                <div className="interim">{interim}</div>
-              </div>
-            </div>
-
-            <div className="ai-src-line">
-              🤖 AI source:{" "}
-              {aiSrc?.key
-                ? "your own key (" + (PROVIDERS.find((p) => p.id === aiSrc.provider)?.label.split(" (")[0] || aiSrc.provider) + ") — browser-direct, private"
-                : "built-in engine (or offline fallback)"}{" "}
-              · add a free/paid key via the chatbot's ⚙
-            </div>
-
-            <div style={{ marginTop: 16 }}>
-              <button className="btn btn-primary" onClick={translate} disabled={!text.trim() || loading}>
-                {loading ? "Translating…" : "Translate my service into civilian strengths →"}
-              </button>
-            </div>
-          </div>
-        </Reveal>
-
-        <Reveal delay={120}>
-          <div className="card">
-            <h2>Try a real example</h2>
-            <p className="sub">Tap to prefill — the second one deliberately contains sensitive details to demo the Privacy Guard.</p>
-            <div className="examples">
-              {EXAMPLES.map((ex) => (
-                <button key={ex.label} className="example" onClick={() => { setText(ex.text); setInterim(""); }}>
-                  {ex.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-
-        {error && <div className="err" role="alert">⚠ {error}</div>}
-
-        <div className="footer">
-          🔒 No accounts · no server-side storage · stateless translation · sensitive terms redacted pre-AI
-          <br />
-          <b>SecondMission</b> — built for Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI
-        </div>
-        <Chatbot profile={null} />
-      </div>
-    );
-  }
-
-  const r = result || localTranslate("", lang);
-  const oppsCount = matchOpportunities(r).length;
-
+  /* ONE persistent tree: the Mission Guide, VFX layer and tour live here at
+     the root, so chat state, drag position and tour progress survive the
+     Intake ⇄ Result transition (old bug: the chat remounted per view). */
   return (
     <div className="wrap view-fade">
       {chrome}
+      {splash && view === "input" && <Splash onDone={closeSplash} />}
 
-      <TopBar mode={r.mode} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={toggleJarvis} />
+      {view === "input" ? (
+        <>
+          <TopBar mode={null} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={toggleJarvis} />
+          <Ticker />
 
-      <div className="resulthead">
-        <h1 id="result-title" tabIndex={-1}>{r.civilian_title || "Civilian Profile"}</h1>
-        <span className="chip green">📝 Draft — review before sharing</span>
-        <span className="chip">🛡 Guard: {r.redacted_count || 0} screened</span>
-        <span className="chip">🎯 {oppsCount} lanes</span>
-      </div>
-      {r.verdict && <p className="verdict">{r.verdict}</p>}
+          <h1 className="hero-title">
+            {["Your", "experience"].map((w, i) => (
+              <span key={i} className="rise" style={{ "--i": i, marginRight: "0.28em" }}>
+                {w}
+              </span>
+            ))}
+            <span className="grad rise" style={{ "--i": 2 }}>
+              did not disappear.
+            </span>
+          </h1>
+          <p className="hero-sub rise" style={{ "--i": 3 }}>
+            Speak or type your service record — we screen it on this device, redact anything
+            sensitive, then translate it into civilian competencies, a recruiter-ready resume and
+            matched opportunities. <b>English, Hindi or Marathi.</b>
+          </p>
 
-      {r.findings && r.findings.length > 0 && (
-        <PrivacySignal findings={r.findings} />
+          <div className="privacy-note rise" style={{ "--i": 4 }}>
+            <span>🛡</span>
+            <span>
+              <b>First-pass screen, on this device.</b> Unit numbers, operation names, deployment
+              details and personal identifiers are redacted <i>before anything is forwarded</i> — it's
+              a smart safety net, not a guarantee, so review the sanitized draft before continuing.
+              Voice input uses your browser's speech service; <b>typing is the most private option.</b>
+            </span>
+          </div>
+
+          <Reveal>
+            <div className="card intake">
+              <div className="intake-head">
+                <span className="intake-tag">PROTECTED INTAKE</span>
+                {LANGS.map((l) => (
+                  <button key={l.code} className={"chip " + (lang === l.code ? "on" : "")} onClick={() => setLang(l.code)} aria-pressed={lang === l.code}>
+                    🎙 {l.label}
+                  </button>
+                ))}
+              </div>
+
+              <label className="visually-hidden" htmlFor="svc-input">Your service record</label>
+              <textarea
+                id="svc-input"
+                className="textarea"
+                placeholder="Describe your service: role, years, what you managed, led, maintained, trained…"
+                value={text + (interim ? " " + interim : "")}
+                onChange={(e) => setText(e.target.value)}
+                readOnly={listening}
+              />
+
+              <PrivacySignal findings={preview.findings} />
+
+              <div className="mic-row">
+                <button className={"mic " + (listening ? "listening" : "")} onClick={toggleMic} title="Voice input" aria-label={listening ? "Stop voice input" : "Start voice input"}>
+                  🎤
+                </button>
+                <div>
+                  <div className="mic-hint">
+                    {listening ? "Listening… speak your service experience." : "Tap the mic to speak, or just type."}
+                  </div>
+                  <div className="interim">{interim}</div>
+                </div>
+              </div>
+
+              <div className="ai-src-line">
+                🤖 AI source:{" "}
+                {aiSrc?.key
+                  ? "your own key (" + (PROVIDERS.find((p) => p.id === aiSrc.provider)?.label.split(" (")[0] || aiSrc.provider) + ") — browser-direct, private"
+                  : "built-in engine (or offline fallback)"}{" "}
+                · add a free/paid key via the guide's ⚙
+              </div>
+
+              <div style={{ marginTop: 16 }}>
+                <button className="btn btn-primary" onClick={translate} disabled={!text.trim() || loading}>
+                  {loading ? "Translating…" : "Translate my service into civilian strengths →"}
+                </button>
+              </div>
+            </div>
+          </Reveal>
+
+          <Reveal delay={120}>
+            <div className="card">
+              <h2>Try a real example</h2>
+              <p className="sub">Tap to prefill — the second one deliberately contains sensitive details to demo the Privacy Guard.</p>
+              <div className="examples">
+                {EXAMPLES.map((ex) => (
+                  <button key={ex.label} className="example" onClick={() => { setText(ex.text); setInterim(""); }}>
+                    {ex.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+
+          {error && <div className="err" role="alert">⚠ {error}</div>}
+
+          <div className="footer">
+            🔒 No accounts · no server-side storage · stateless translation · sensitive terms redacted pre-AI
+            <br />
+            <b>SecondMission</b> — built for Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI
+          </div>
+        </>
+      ) : (
+        <>
+          <TopBar mode={r.mode} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={toggleJarvis} />
+
+          <div className="resulthead">
+            <h1 id="result-title" tabIndex={-1}>{r.civilian_title || "Civilian Profile"}</h1>
+            <span className="chip green">📝 Draft — review before sharing</span>
+            <span className="chip">🛡 Guard: {r.redacted_count || 0} screened</span>
+            <span className="chip">🎯 {oppsCount} lanes</span>
+          </div>
+          {r.verdict && <p className="verdict">{r.verdict}</p>}
+
+          {r.findings && r.findings.length > 0 && <PrivacySignal findings={r.findings} />}
+
+          <CommandCenter r={r} />
+
+          <div style={{ display: "flex", gap: 10, marginTop: 6 }} className="no-print">
+            <button className="btn" onClick={reset}>
+              ← New translation
+            </button>
+          </div>
+
+          <div className="footer no-print">
+            🔒 Privacy-first by design: stateless server, zero storage, redaction before AI
+            <br />
+            <b>SecondMission</b> — built for Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI
+          </div>
+        </>
       )}
 
-      <CommandCenter r={r} />
-
-      <div style={{ display: "flex", gap: 10, marginTop: 6 }} className="no-print">
-        <button className="btn" onClick={reset}>
-          ← New translation
-        </button>
-      </div>
-
-      <div className="footer no-print">
-        🔒 Privacy-first by design: stateless server, zero storage, redaction before AI
-        <br />
-        <b>SecondMission</b> — built for Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI
-      </div>
-      <Chatbot profile={r} />
-      {showReveal && (
+      <MascotDock profile={view === "result" ? r : null} lang={lang} />
+      <VfxOverlay />
+      <TourLayer lang={lang} view={view} />
+      {view === "result" && showReveal && (
         <TranslationReveal
           themes={(r.competencies || []).slice(0, 4).map((c) => ({ from: c.name, to: c.civilian_equivalent }))}
           civilianTitle={r.civilian_title}
@@ -821,7 +794,7 @@ function TopBar({ mode, wish, musicState, onCycleMusic, jarvisOn, onToggleJarvis
             type="button"
             className={"ctrl-btn" + (musicState !== "off" ? " on" : "")}
             onClick={onCycleMusic}
-            aria-label={"Soundtrack: " + musicState + ". Click to cycle off, lo-fi, synth."}
+            aria-label={"Soundtrack: " + musicState + ". Click to cycle off, lo-fi, synth, dream."}
           >
             {musicState === "lofi" ? "🎵 LO-FI" : musicState === "synth" ? "🎛 SYNTH" : musicState === "dream" ? "🌙 DREAM" : "🎵 MUSIC"}
           </button>

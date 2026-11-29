@@ -28,7 +28,7 @@
 | What | Where |
 |---|---|
 | ▶ **Live demo** | [secondmission.vercel.app](https://secondmission.vercel.app) |
-| 💻 Source code | [app/page.jsx](app/page.jsx) · [components/](components/Chatbot.jsx) · [lib/](lib/guardrail.js) |
+| 💻 Source code | [app/page.jsx](app/page.jsx) · [components/](components/MascotDock.jsx) · [lib/](lib/guardrail.js) |
 | 🎥 Video walkthrough (3:23, narrated) | [docs/walkthrough.mp4](docs/walkthrough.mp4) |
 | 📊 **Final pitch deck** | [PDF](docs/pitch/SecondMission_Pune_Hacks_Final.pdf) · [editable PPTX](docs/pitch/SecondMission_Pune_Hacks_Final.pptx) · [preview](docs/pitch/SecondMission_Pune_Hacks_Final_preview.png) |
 | 🛡 Privacy Guard + 12-point test matrix | [lib/guardrail.js](lib/guardrail.js) · [docs/PRIVACY_REGRESSION.md](docs/PRIVACY_REGRESSION.md) |
@@ -195,7 +195,7 @@ Mission Control coaching action → "and it works offline."
 | 🔍 **AI ATS Keyword Audit** | Headline rewrite, 12–15 keywords, ATS score + 2 fixes | Beats the resume filter bots. |
 | 🎤 **AI Mock Interview** | 5 role-specific questions, what each really tests, answer frameworks from your real experience | Practice that uses *your* story. |
 | 🔑 **BYOK — free & paid keys** | Paste your own API key (Groq / OpenRouter free tiers, OpenAI, Z.ai GLM, custom endpoints) in the UI. Key lives **only in your browser**, talks **directly to your provider** — never through our server. Connection test included. | Users bring their own AI; free tiers make it $0 forever. |
-| 🧠 **12-emotion mascot coach** | The chatbot is a draggable beret-soldier bot with **12 distinct emotions** — one per user move: idle·happy·excited·thinking·proud·surprised·concerned·encouraging·celebrating·sleepy·love·curious — with a live emotion caption strip | UI that reacts like a character, not a widget. Drag it anywhere. |
+| 🧠 **18-emotion docked guide** | A single Mission Guide dock — mascot + chat anchored together, draggable anywhere with pointer capture or keyboard, panel flips sides / docks into a bottom sheet on mobile. Emotions: idle·welcome·happy·excited·thinking·proud·surprised·concerned·encouraging·celebrating·sleepy·love·curious·listening·helping·confused·alert·apology | UI that reacts like a character, never a widget — and never glitches across resize, rotation, or view changes. |
 
 ---
 
@@ -299,18 +299,40 @@ copyright): **Lo-Fi Focus** (84 BPM boom-bap + warm pads + vinyl crackle) → **
 pentatonic plucks through a 1.1s delay) → off. Starts only on your click; everything ducks
 under speech; keyboard users and reduced-motion users are never blocked by it.
 
-### 🧠 Mission Control — 12 emotions, mapped to real events
-idle (blink) · happy (greeting/success) · excited (action tapped) · thinking (processing) ·
-proud (deliverable generated) · **surprised (sensitive content detected — shield pops)** ·
-concerned (network error) · encouraging (offline mode active) · celebrating (voice test
-success) · sleepy (30s idle) · love (you say thanks) · curious (being dragged) — each with an
-aria-live caption. Drag the coach (and the window) anywhere; on mobile it's a bottom sheet.
+### 🧠 Mission Guide — 18 emotions, one dock, zero glitches
+The mascot is a **single docked controller** (`components/MascotDock.jsx`): the chat panel is
+always computed from the mascot's measured position — it flips sides when space is tight, docks
+into a tethered bottom sheet on phones, and both survive resize, rotation and stale saved
+positions. Drag it anywhere with **Pointer Capture** (no first-drag jump, no lost pointer), or
+move it by keyboard (**✥ handle**: Enter starts, arrows nudge, Home resets, Escape reverts).
+Escape closes the chat and focus returns to the mascot.
+
+Emotions (one per user move, each message keeps the one it was born with):
+idle · welcome (salute) · happy · excited · thinking · proud ·
+**surprised (sensitive content detected — full wide eyes + shield pop)** · concerned ·
+encouraging · celebrating · sleepy · love · curious · listening · helping (points) · confused ·
+alert · apology — each with an aria-live caption.
+
+**Beginner guide built in:** starter questions ("What should I do first?", "What is Privacy
+Guard?" — EN/HI/MR) answer with real features only, plus an optional **spotlight tour**
+(Back/Next/Skip/Replay) that pauses while you type, skips anything not on screen, and never
+presses anything for you.
+
+**Cinematic effects (optional, off-able):** energy tracers on a successful translation, a
+micro-rocket flyover when a connection test succeeds, and a gentle **patrol tank** that rolls in
+after 75 s of true inactivity to ask *"Need a hand finding your next mission?"* — once per
+session, paused while you type, cleared when the tab hides, fully silent under
+prefers-reduced-motion, and never clickable (pointer-events: none).
 
 Modules behind it: `lib/voice.js` (TTS resolution — server human voice → premium system
 voice — command grammar, wishes, speech cancel), `lib/tts.js` (pure TTS validation,
 server config + friendly error mapping), `app/api/tts/route.js` (the secure proxy),
-`lib/vibe.js` (three-mood audio engine), `lib/prefs.js` (local-only personalisation),
-`lib/exporters.js` (shared resume/briefing builders).
+`lib/dockPrefs.js` (versioned, validated dock position + preference store),
+`lib/guideContent.js` (guide answers + tour steps over real selectors),
+`components/MascotDock.jsx` (the unified dock), `components/Mascot.jsx` (the mascot state
+machine), `components/TourLayer.jsx` (spotlight tour), `components/VfxOverlay.jsx` (managed
+effects), `lib/vibe.js` (three-mood audio engine + sound cues), `lib/prefs.js` (local-only
+personalisation), `lib/exporters.js` (shared resume/briefing builders).
 
 ### 🔊 Human voice (ElevenLabs) — server-side, secure by design
 
@@ -418,15 +440,23 @@ secondmission/
 │   ├── globals.css            # full design + motion system (~1870 lines)
 │   └── api/
 │       ├── translate/route.js # guardrail → LLM → fallback chain (stateless)
-│       └── ai/route.js        # chat + 6 AI actions, guardrail on all free text
+│       ├── ai/route.js        # chat + 6 AI actions, guardrail on all free text
+│       └── tts/route.js       # 🗣 secure server-side ElevenLabs proxy (MP3 out)
 ├── components/
-│   ├── Chatbot.jsx            # Mission Control: 12-emotion mascot, drag, BYOK settings
+│   ├── MascotDock.jsx         # 🎖 unified Mission Guide dock: chat, drag, anchoring,
+│   │                          #   keyboard move, settings, guide starters
+│   ├── Mascot.jsx             # 18-emotion SVG mascot state machine
+│   ├── TourLayer.jsx          # guided spotlight tour over real selectors
+│   ├── VfxOverlay.jsx         # managed tracers / missiles / patrol tank
 │   ├── CommandCenter.jsx      # Acts IV–V: passport, trace, constellation, compass,
 │   │                          #   evidence, campaign, war room, handoff
 │   └── TranslationReveal.jsx  # Act III skippable transformation sequence
 ├── lib/
 │   ├── guardrail.js           # 🛡 sensitive-term screening (categories + counts ONLY)
 │   ├── llm.js                 # server client (literal endpoint, SSRF-safe by construction)
+│   ├── tts.js                 # 🗣 TTS validation + server config + friendly errors
+│   ├── dockPrefs.js           # versioned dock position + preference store
+│   ├── guideContent.js        # guide answers + tour steps (real selectors)
 │   ├── byok.js                # 🔑 browser-direct provider calls (free + paid), test
 │   ├── prompts.js             # shared prompt builders (server + browser)
 │   ├── offlineActions.js      # offline generators for every AI action + chat brain

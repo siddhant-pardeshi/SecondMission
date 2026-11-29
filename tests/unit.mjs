@@ -6,6 +6,8 @@
 
 import { matchCommand, timeWish } from "../lib/voice.js";
 import { elTtsEndpoint, validateTtsRequest, elConfig, buildElPayload, mapUpstreamError, MAX_TTS_CHARS } from "../lib/tts.js";
+import { clampPos, loadDockPrefs, saveDockPrefs, DOCK_STORE_KEY, LEGACY_KEYS, DEFAULT_PREFS } from "../lib/dockPrefs.js";
+import { TOUR_STEPS, guideAnswer, STARTERS, TANK_MESSAGE } from "../lib/guideContent.js";
 import { buildResumeMd, buildMentorBriefing } from "../lib/exporters.js";
 import { screenText, deepScreen, mergeFindings } from "../lib/guardrail.js";
 import { checkRateLimit } from "../lib/rateLimit.js";
@@ -196,6 +198,59 @@ t("EL errors: 429 mentions credits", mapUpstreamError(429).includes("credits"));
 t("EL errors: 422 mentions misconfig", mapUpstreamError(422).includes("isconfigured"));
 t("EL errors: 5xx → service unavailable", mapUpstreamError(503).includes("unavailable"));
 
+// 8. Dock preferences — validation, clamping, legacy migration
+t("dock: clamp keeps position inside viewport", (() => {
+  const c = clampPos(5000, 5000, 64, 800, 600);
+  return c.x === 800 - 64 - 10 && c.y === 600 - 64 - 10;
+})());
+t("dock: clamp floors at margin", clampPos(-500, -500, 64, 800, 600).x === 10 && clampPos(-500, -500, 64, 800, 600).y === 10);
+t("dock: clamp rejects NaN → sensible default", clampPos("abc", undefined, 64, 800, 600).x > 0);
+t("dock: tiny viewport never traps at negative", clampPos(0, 0, 64, 40, 40).x >= 10);
+const fakeStore = (() => {
+  const m = new Map();
+  return {
+    getItem: (k) => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => m.set(k, String(v)),
+    removeItem: (k) => m.delete(k),
+  };
+})();
+fakeStore.setItem(LEGACY_KEYS[0], '{"x":1,"y":2}');
+fakeStore.setItem(LEGACY_KEYS[1], '{"x":1,"y":2}');
+const loaded = loadDockPrefs(1000, 800, fakeStore);
+t("dock: legacy split keys are migrated away", fakeStore.getItem(LEGACY_KEYS[0]) === null);
+t("dock: empty store → default position + prefs", loaded.prefs.effects === true && loaded.prefs.sound === false);
+t("dock: corrupt JSON → safe defaults", (() => {
+  fakeStore.setItem(DOCK_STORE_KEY, "{not json");
+  const l = loadDockPrefs(1000, 800, fakeStore);
+  return JSON.stringify(l.pos) === JSON.stringify({ x: 1000 - 64 - 20, y: 800 - 64 - 96 }) && l.prefs.showMascot === true;
+})());
+t("dock: stale off-screen position is clamped on load", (() => {
+  fakeStore.setItem(DOCK_STORE_KEY, JSON.stringify({ v: 1, pos: { x: 99999, y: -999 }, prefs: {} }));
+  const l = loadDockPrefs(1000, 800, fakeStore);
+  return l.pos.x <= 1000 - 64 && l.pos.y >= 10;
+})());
+t("dock: prefs sanitize unknown fields", (() => {
+  fakeStore.setItem(DOCK_STORE_KEY, JSON.stringify({ v: 1, pos: { x: 100, y: 100 }, prefs: { effects: false, evil: "x" } }));
+  const l = loadDockPrefs(1000, 800, fakeStore);
+  return l.prefs.effects === false && !("evil" in l.prefs) && l.prefs.sound === DEFAULT_PREFS.sound;
+})());
+t("dock: save → load roundtrip keeps clamped pos", (() => {
+  saveDockPrefs({ x: 120, y: 90 }, { effects: false }, fakeStore);
+  const l = loadDockPrefs(1000, 800, fakeStore);
+  return l.pos.x === 120 && l.pos.y === 90 && l.prefs.effects === false;
+})());
+
+// 9. Guide content — real-feature contract
+t("guide: every tour step targets a real selector shape", TOUR_STEPS.every((s) => /^[.#][A-Za-z-]/.test(s.target)));
+t("guide: every tour step has EN + HI + MR copy", TOUR_STEPS.every((s) => s.title?.en && s.title?.hi && s.title?.mr && s.body?.en && s.body?.hi && s.body?.mr));
+t("guide: tour steps are split across both views", TOUR_STEPS.some((s) => s.view === "input") && TOUR_STEPS.some((s) => s.view === "result"));
+t("guide: result steps use real CommandCenter ids", TOUR_STEPS.filter((s) => s.view === "result").every((s) => ["#cc-id", "#cc-st", "#cc-ev", "#cc-cp", "#cc-op", "#cc-ho"].includes(s.target)));
+t("guide: all starters have localized labels", STARTERS.every((s) => s.en && s.hi && s.mr));
+t("guide: answers exist for every starter except tour", STARTERS.filter((s) => s.id !== "tour").every((s) => guideAnswer(s.id, "en") && guideAnswer(s.id, "hi") && guideAnswer(s.id, "mr")));
+t("guide: unknown id → null", guideAnswer("does-not-exist") === null);
+t("guide: language fallback to EN", guideAnswer("guard", "xx") === guideAnswer("guard", "en"));
+t("guide: tank line is gentle and non-violent", typeof TANK_MESSAGE === "string" && TANK_MESSAGE.includes("mission"));
+
 console.log("");
-console.log(pass + "/" + total + " unit tests passed" + (pass === total ? " ✓" : " ✗ — FIX REQUIRED"));
+console.log(pass + "/" + total + " unit tests passed" + (pass === total ? " - ALL GREEN" : " - FIX REQUIRED"));
 process.exit(pass === total ? 0 : 1);
