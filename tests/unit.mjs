@@ -7,7 +7,7 @@
 import { matchCommand, timeWish } from "../lib/voice.js";
 import { elTtsEndpoint, validateTtsRequest, elConfig, buildElPayload, mapUpstreamError, MAX_TTS_CHARS } from "../lib/tts.js";
 import { clampPos, loadDockPrefs, saveDockPrefs, DOCK_STORE_KEY, LEGACY_KEYS, DEFAULT_PREFS } from "../lib/dockPrefs.js";
-import { TOUR_STEPS, guideAnswer, STARTERS, TANK_MESSAGE } from "../lib/guideContent.js";
+import { TOUR_STEPS, guideAnswer, STARTERS } from "../lib/guideContent.js";
 import { buildResumeMd, buildMentorBriefing } from "../lib/exporters.js";
 import { screenText, deepScreen, mergeFindings } from "../lib/guardrail.js";
 import { checkRateLimit } from "../lib/rateLimit.js";
@@ -107,10 +107,13 @@ t("rate limit: first 3 pass", r1.ok && r2.ok && r3.ok);
 t("rate limit: 4th blocked with retryAfter", !r4.ok && r4.retryAfter > 0);
 t("rate limit: other key unaffected", checkRateLimit(fakeReq, { limit: 3, windowMs: 60000, key: "test-b" }).ok);
 
-// 4. Opportunity matcher sanity
+// 4. Example pathways — signals, provenance, honest framing
 const m = matchOpportunities(fixture);
-t("opportunities: >0 matches, sorted desc", m.length > 0 && m[0].fit >= (m[1]?.fit || 0));
-t("opportunities: fit capped at 96", m.every((o) => o.fit <= 96));
+t("pathways: >0 matches, sorted by signals", m.length > 0 && m[0].hits >= (m[1]?.hits || 0));
+t("pathways: strength bands only — never percentages", m.every((o) => ["Strong signals", "Some signals", "Worth exploring"].includes(o.strength) && o.fit === undefined));
+t("pathways: every lane carries an official-source URL", m.every((o) => /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/.test(o.url)));
+t("pathways: every lane is labelled sample + has a verify note", m.every((o) => typeof o.note === "string" && o.note.length > 10));
+t("pathways: no unverifiable employer-specific listings", m.every((o) => !/amazon|flipkart|tata|mahindra|l&t|hcltech|infosys|gsk|apollo/i.test(o.org)));
 
 // 5. Language fallbacks — Marathi must never leak Hindi phrasing
 const mr = localTranslate("सेना में 12 साल हवलदार रहा। गोदाम का सामान मैनेज किया, 9 की टीम लीड की।", "mr");
@@ -218,7 +221,7 @@ fakeStore.setItem(LEGACY_KEYS[0], '{"x":1,"y":2}');
 fakeStore.setItem(LEGACY_KEYS[1], '{"x":1,"y":2}');
 const loaded = loadDockPrefs(1000, 800, fakeStore);
 t("dock: legacy split keys are migrated away", fakeStore.getItem(LEGACY_KEYS[0]) === null);
-t("dock: empty store → default position + prefs", loaded.prefs.effects === true && loaded.prefs.sound === false);
+t("dock: empty store → default position + prefs", loaded.prefs.effects === false && loaded.prefs.sound === false);
 t("dock: corrupt JSON → safe defaults", (() => {
   fakeStore.setItem(DOCK_STORE_KEY, "{not json");
   const l = loadDockPrefs(1000, 800, fakeStore);
@@ -249,7 +252,8 @@ t("guide: all starters have localized labels", STARTERS.every((s) => s.en && s.h
 t("guide: answers exist for every starter except tour", STARTERS.filter((s) => s.id !== "tour").every((s) => guideAnswer(s.id, "en") && guideAnswer(s.id, "hi") && guideAnswer(s.id, "mr")));
 t("guide: unknown id → null", guideAnswer("does-not-exist") === null);
 t("guide: language fallback to EN", guideAnswer("guard", "xx") === guideAnswer("guard", "en"));
-t("guide: tank line is gentle and non-violent", typeof TANK_MESSAGE === "string" && TANK_MESSAGE.includes("mission"));
+t("guide: tour includes the safety-boundary step", TOUR_STEPS.some((s) => s.target === ".safe-warning" && /never|do not enter/i.test(s.body.en)));
+t("guide: no combat-era copy remains", !/war room|tank|missile|soldier/i.test(JSON.stringify(TOUR_STEPS) + STARTERS.map((s) => s.en).join(" ")));
 
 console.log("");
 console.log(pass + "/" + total + " unit tests passed" + (pass === total ? " - ALL GREEN" : " - FIX REQUIRED"));

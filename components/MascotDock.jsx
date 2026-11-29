@@ -397,12 +397,7 @@ export default function MascotDock({ profile, lang = "en" }) {
     if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
   }, [messages, typing, open]);
 
-  /* guide-busy flag for the VFX layer (no tank while chatting) */
-  useEffect(() => {
-    try {
-      window.dispatchEvent(new CustomEvent("sm-guide-busy", { detail: open || settingsOpen }));
-    } catch {}
-  }, [open, settingsOpen]);
+  /* no VFX layer in the final build — this hook intentionally removed */
 
   function pushBot(text, extra = {}) {
     setMessages((m) => [...m, { role: "bot", text, emo: extra.emo || emotion, ...extra }]);
@@ -558,7 +553,7 @@ export default function MascotDock({ profile, lang = "en" }) {
       pushBot(
         "🛡 **Privacy Guard** — " +
           localFindings.reduce((s, f) => s + f.count, 0) +
-          " sensitive item(s) redacted on this device before anything left your browser:\n" +
+          " sensitive item(s) reduced on this device — a first-pass screen, not a guarantee:\n" +
           localFindings.map((f) => `• ${f.cat}${f.count > 1 ? ` ×${f.count}` : ""}`).join("\n"),
         { mode: "guard", emo: "surprised" }
       );
@@ -574,7 +569,7 @@ export default function MascotDock({ profile, lang = "en" }) {
     if (res.error) pushBot("⚠️ " + res.error, { mode: "error", emo: "apology" });
     if (res.findings?.length) {
       pushBot(
-        "🛡 **Privacy Guard** (server re-check) redacted sensitive details before processing:\n" +
+        "🛡 **Privacy Guard** (server re-check) reduced obvious sensitive details before sending:\n" +
           res.findings.map((f) => `• ${f.cat}${f.count > 1 ? ` ×${f.count}` : ""}`).join("\n"),
         { mode: "guard", emo: "surprised" }
       );
@@ -657,10 +652,7 @@ export default function MascotDock({ profile, lang = "en" }) {
       const msg = await testByok(draft);
       setByokStatus({ ok: true, msg: "Connection OK — " + msg });
       setEmotionTemp("celebrating", 2000);
-      cue("success");
-      try {
-        window.dispatchEvent(new CustomEvent("sm-vfx", { detail: { type: "missile" } }));
-      } catch {}
+      cue("success"); // optional, off by default
     } catch (e) {
       setByokStatus({ ok: false, msg: String(e.message || e).slice(0, 160) + " — if CORS-blocked, this provider needs a server key instead." });
       setEmotionTemp("concerned", 2000);
@@ -686,9 +678,6 @@ export default function MascotDock({ profile, lang = "en" }) {
     setOpen(false);
     setTimeout(() => window.dispatchEvent(new CustomEvent("sm-tour", { detail: { action: "start" } })), 220);
   }
-  function toggleEffects() {
-    setPref("effects", !(dock?.prefs.effects ?? true));
-  }
   function toggleSound() {
     const next = !(dock?.prefs.sound ?? false);
     setPref("sound", next);
@@ -705,7 +694,6 @@ export default function MascotDock({ profile, lang = "en" }) {
     (byok?.key ? "Your key · " + (PROVIDERS.find((p) => p.id === byok.provider)?.label.split(" (")[0] || byok.provider) + " · " : "") +
     voiceLabel;
   const caption = captionFor(emotion);
-  const effectsOn = dock?.prefs.effects ?? true;
   const soundOn = dock?.prefs.sound ?? false;
   const showMascot = dock?.prefs.showMascot ?? true;
 
@@ -829,21 +817,16 @@ export default function MascotDock({ profile, lang = "en" }) {
 
               <div className="bs-title">🎛 Guide settings</div>
               <div className="bs-row wrap">
-                <button className={"qa" + (effectsOn ? " on" : "")} onClick={toggleEffects} aria-pressed={effectsOn}>
-                  ✨ Effects {effectsOn ? "on" : "off"}
-                </button>
                 <button className={"qa" + (soundOn ? " on" : "")} onClick={toggleSound} aria-pressed={soundOn}>
                   🔊 Sound cues {soundOn ? "on" : "off"}
                 </button>
                 <button className="qa" onClick={toggleMascot}>🙈 Hide mascot</button>
-              </div>
-              <div className="bs-row wrap">
                 <button className="qa" onClick={resetPosition}>⭯ Reset position</button>
                 <button className="qa" onClick={startTour}>▶ Restart tour</button>
               </div>
               <p className="bs-note">
-                Effects pause on their own when the tab is hidden, while you're typing, and under
-                your system's reduced-motion setting — that setting always wins.
+                Sound cues stay off until you enable them here, and your system's reduced-motion
+                setting always wins over any animation in the app.
               </p>
 
               <div className="bs-divider" />

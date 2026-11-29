@@ -1,9 +1,18 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { matchOpportunities } from "@/lib/opportunities";
+import { matchOpportunities, MATCHING_NOTE } from "@/lib/opportunities";
 import { RADAR_CATS } from "@/lib/demoMode";
 import { buildResumeMd, buildMentorBriefing } from "@/lib/exporters";
+
+/* Keyword-overlap results are shown as qualitative SIGNALS, never as
+   authoritative fit percentages, eligibility decisions or predictions. */
+function signalsLabel(fit) {
+  const f = Number(fit) || 0;
+  if (f >= 80) return "Strong signals";
+  if (f >= 60) return "Good signals";
+  return "Some signals";
+}
 
 /* ============================================================
    ACT IV+V — THE CIVILIAN TRANSITION COMMAND CENTER
@@ -167,7 +176,7 @@ function TranslationTrace({ r }) {
           <span className="t-to">{c.civilian_equivalent}</span>
         </div>
       ))}
-      <p className="trace-note">Derived from your sanitized record only — redacted content never enters this chain.</p>
+      <p className="trace-note">Derived from your screened record. Screening is a first pass — it reduces obvious sensitive details and cannot guarantee safety.</p>
     </div>
   );
 }
@@ -184,7 +193,7 @@ function Compass({ r, levels }) {
     return [
       { key: "Strengths", val: strengths, why: `${comps.length} strengths mapped, average level ${avg.toFixed(1)}/5` },
       { key: "Evidence", val: evidence, why: `${(r.resume_bullets || []).length} recruiter-ready bullets prepared` },
-      { key: "Alignment", val: alignment, why: `Top role match at ${(r.role_matches || [])[0]?.fit || 55}% fit` },
+      { key: "Alignment", val: alignment, why: `Top role signals: ${signalsLabel((r.role_matches || [])[0]?.fit)} (keyword + domain overlap)` },
       { key: "Momentum", val: momentum, why: "Summary, matches and plan are in place — keep moving" },
     ];
   }, [r, avg, comps.length]);
@@ -284,37 +293,45 @@ function TransitionCampaign() {
   );
 }
 
-/* ---------- opportunity war room (honest demo data) ---------- */
+/* ---------- example pathways (sample data + official sources) ---------- */
 function OpportunityWarRoom({ opps }) {
   const [type, setType] = useState("All");
-  const [fitMin, setFitMin] = useState(0);
-  const lanes = opps.filter((o) => (type === "All" || o.type === type) && o.fit >= fitMin);
+  const [strongOnly, setStrongOnly] = useState(false);
+  const lanes = opps.filter((o) => (type === "All" || o.type === type) && (!strongOnly || o.strength === "Strong signals"));
   return (
     <div className="warroom">
-      <div className="wr-filters" role="group" aria-label="Opportunity filters">
+      <div className="wr-filters" role="group" aria-label="Pathway filters">
         <span className="wr-label">TYPE</span>
         {["All", "Employment", "Certification"].map((t) => (
           <button key={t} className={"chip" + (type === t ? " on" : "")} aria-pressed={type === t} onClick={() => setType(t)}>{t}</button>
         ))}
-        <span className="wr-label">RELEVANCE</span>
-        {[0, 70].map((f) => (
-          <button key={f} className={"chip" + (fitMin === f ? " on" : "")} aria-pressed={fitMin === f} onClick={() => setFitMin(f)}>{f === 0 ? "Any" : "High fit ≥70"}</button>
-        ))}
+        <span className="wr-label">SIGNALS</span>
+        <button className={"chip" + (!strongOnly ? " on" : "")} aria-pressed={!strongOnly} onClick={() => setStrongOnly(false)}>Any</button>
+        <button className={"chip" + (strongOnly ? " on" : "")} aria-pressed={strongOnly} onClick={() => setStrongOnly(true)}>Strong signals</button>
       </div>
       {lanes.map((o, i) => (
         <div className="lane" key={i} style={{ "--i": i }}>
           <div className="lane-main">
             <b>{o.org}</b> — {o.program}
-            <div className="meta">{o.type} · {o.location} · <span className="lane-fit">{o.fit}% relevance</span></div>
+            <div className="meta">{o.type} · {o.location} · <span className="lane-fit">{o.strength}</span></div>
+            <div className="meta lane-source">Source: {o.source}</div>
           </div>
           <div className="lane-side">
             <span className="demo-tag">📄 Sample data</span>
-            <span className="lane-step">Next: verify current openings on the org's veteran/DGR channel, then tailor one bullet.</span>
+            <a className="lane-verify" href={o.url} target="_blank" rel="noopener noreferrer">
+              Verify on official site ↗
+            </a>
+            <span className="lane-step">{o.note}</span>
           </div>
         </div>
       ))}
-      {lanes.length === 0 && <p className="hint">No lanes at this filter — loosen the relevance filter.</p>}
-      <p className="wr-note">Every lane is <b>sample/demo data pending verified feeds</b>. Always verify the opening exists before applying — we will never fake availability.</p>
+      {lanes.length === 0 && <p className="hint">No lanes at this filter — loosen the signals filter.</p>}
+      <p className="wr-note">
+        {MATCHING_NOTE} Every lane is <b>sample data</b> pointing at a real public program —
+        always confirm current eligibility and openings on the official site before applying.
+        This is a career-draft tool: it is <b>not an eligibility decision</b> and does not replace
+        a career counsellor or your ESM/DGR office.
+      </p>
     </div>
   );
 }
@@ -431,10 +448,11 @@ export default function CommandCenter({ r }) {
                 <h3>Civilian role paths</h3>
                 {(r.role_matches || []).map((m, i) => (
                   <div className="rolecard" key={i}>
-                    <div className="rt"><b>{m.title}</b><span className="fit">{m.fit}% fit</span></div>
+                    <div className="rt"><b>{m.title}</b><span className="fit">{signalsLabel(m.fit)}</span></div>
                     <div className="why">{m.why}</div>
                   </div>
                 ))}
+                <p className="hint">Matching signals from keyword + domain overlap — not eligibility or a hiring prediction.</p>
               </div>
             )}
           </div>
@@ -448,10 +466,10 @@ export default function CommandCenter({ r }) {
         <TransitionCampaign />
       </section>
 
-      {/* ACT V-2 · war room */}
+      {/* ACT V-2 · example pathways */}
       <section className="cc-sec" aria-labelledby="cc-op">
         <div className="sec-num">05</div>
-        <div className="sec-head"><h2 id="cc-op">Opportunity war room</h2><p>Honest lanes. Sample data, labelled as such.</p></div>
+        <div className="sec-head"><h2 id="cc-op">Example pathways</h2><p>Sample data pointing at real public programs — verify on the official source.</p></div>
         <OpportunityWarRoom opps={opps} />
       </section>
 

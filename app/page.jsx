@@ -11,7 +11,6 @@ import { toggleVibe, setDuck, blip, cue } from "@/lib/vibe";
 import { buildResumeMd } from "@/lib/exporters";
 import { matchOpportunities } from "@/lib/opportunities";
 import MascotDock from "@/components/MascotDock";
-import VfxOverlay from "@/components/VfxOverlay";
 import TourLayer from "@/components/TourLayer";
 import TranslationReveal from "@/components/TranslationReveal";
 import CommandCenter from "@/components/CommandCenter";
@@ -28,8 +27,8 @@ const EXAMPLES = [
     text: "Served 14 years as Havildar in the Army supply and transport wing. Managed depot inventory, supervised a team of 9, coordinated vehicle convoys, maintained records and reports. Trained new recruits on safety drills.",
   },
   {
-    label: "📡 Signals Naik — Privacy Guard demo",
-    text: "Served 10 years as Naik in Army signals. Maintained radio and communication equipment and repaired electronic systems. Operation Rhino, unit 22 movement schedule, serial number AX4471KQ.",
+    label: "🧪 Safety demo — fictional details, not real",
+    text: "Training demo with invented details only: Operation Moontide, fictional unit 77 movement plan, sample equipment serial ZZ0000X. None of this is real; it shows how the sensitive-detail warning works.",
   },
   {
     label: "🚑 Navy Medical Corpsman (EN)",
@@ -41,28 +40,30 @@ const EXAMPLES = [
   },
 ];
 
-const TICKER_ITEMS = [
-  "Pune Hacks 2026",
-  "PS 08 · Military · Veterans & Transition",
-  "Nerds Room × PW IOI",
-  "Privacy Guard · Redacts classified details pre-AI",
-  "Voice-first · EN / हिंदी / मराठी",
-  "Offline-proof demo mode",
-  "29 Nov · PW IOI Pune",
-];
-
-/* ---------- cinematic splash title card ---------- */
+/* ---------- intro transition: calm, skippable, never blocking ----------
+   First visit only, 1.2 s maximum; skipped entirely for repeat visits,
+   prefers-reduced-motion and prefers-reduced-data. A real 44px Skip button
+   plus Enter/Space/Escape all dismiss it; no focus or scroll trapping. */
 function Splash({ onDone }) {
+  useEffect(() => {
+    const onKey = (e) => {
+      // onDone is idempotent — the focused Skip button's own click is harmless
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") onDone();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onDone]);
+
   return (
-    <div className="splash" onClick={onDone} role="button" tabIndex={0} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onDone()} aria-label="SecondMission intro — press Enter or click to skip">
-      <div className="bar bar-top" />
-      <div className="bar bar-bot" />
+    <div className="splash" role="status" aria-label="SecondMission is loading">
       <div className="splash-inner">
         <div className="splash-title">SecondMission</div>
         <div className="splash-tag">Your service skills, translated</div>
-        <div className="splash-strip">Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI</div>
+        <span className="visually-hidden">Loading. Continue with the Skip button or Escape.</span>
       </div>
-      <div className="splash-skip">Press any key · click to skip</div>
+      <button className="splash-skip" onClick={onDone}>
+        Skip intro
+      </button>
     </div>
   );
 }
@@ -95,18 +96,18 @@ function Reveal({ children, className = "", delay = 0 }) {
   );
 }
 
-/* ---------- ACT II · privacy signal (categories only, never samples) ---------- */
+/* ---------- ACT II · privacy signal (categories + counts only) ---------- */
 function PrivacySignal({ findings }) {
   if (!findings.length) {
     return (
       <div className="privacy-safe" role="status">
-        <span className="safe-dot" aria-hidden="true" /> Screened on this device — <b>safe to translate.</b>
+        <span className="safe-dot" aria-hidden="true" /> Screened as you type — <b>no obvious sensitive details found.</b> The screen is a first pass, not a guarantee.
       </div>
     );
   }
   return (
     <div className="guard-banner" role="alert">
-      <b>🛡 Privacy Guard — {findings.reduce((s, f) => s + f.count, 0)} sensitive item(s) redacted before processing.</b>
+      <b>🛡 Privacy Guard — {findings.reduce((s, f) => s + f.count, 0)} sensitive item(s) reduced before sending.</b>
       <div className="guard-cats">
         {findings.map((f, i) => (
           <span key={i} className="finding" style={{ "--i": i }}>
@@ -114,27 +115,14 @@ function PrivacySignal({ findings }) {
           </span>
         ))}
       </div>
-      <span className="safe-line">Protected details are replaced with █ blocks before anything is forwarded — the translation engine only ever sees sanitized text.</span>
+      <span className="safe-line">Matched spans are replaced with █ blocks. Screening is processing, and it is a first pass — it cannot guarantee safety, so review the reduced draft and avoid entering sensitive details at all.</span>
     </div>
   );
 }
 
-/* ---------- event ticker ---------- */
-function Ticker() {
-  const run = TICKER_ITEMS.map((t, i) => (
-    <span key={i}>
-      <b>◆</b> {t}
-    </span>
-  ));
-  return (
-    <div className="ticker" aria-hidden="true">
-      <div className="ticker-track">
-        {run}
-        {run}
-      </div>
-    </div>
-  );
-}
+/* ---------- event ticker: removed in the final submission pass ----------
+   The cropped infinite marquee pushed the primary action below the fold on
+   phones and read as spectacle; event details live in the README instead. */
 
 export default function Home() {
   const [splash, setSplash] = useState(true);
@@ -161,25 +149,38 @@ export default function Home() {
   const actionsRef = useRef(null);
   const silenceT = useRef(null);
 
-  // cinematic title card: once per session, auto-dismiss, keyboard + click skip
+  // intro transition: first visit only, ≤1.2 s, skipped for reduced-motion /
+  // reduced-data users; repeat visits in the same session skip entirely
   useEffect(() => {
-    if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("sm_splash_seen")) {
+    let skip = false;
+    try {
+      if (sessionStorage.getItem("sm_splash_seen")) skip = true;
+      sessionStorage.setItem("sm_splash_seen", "1");
+    } catch {}
+    if (!skip) {
+      try {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) skip = true;
+      } catch {}
+    }
+    if (!skip && navigator.connection?.saveData) skip = true; // prefers-reduced-data intent
+    if (skip) {
       setSplash(false);
       return;
     }
     const t = setTimeout(() => {
       setSplash(false);
       try {
-        sessionStorage.setItem("sm_splash_seen", "1");
+        window.scrollTo(0, 0);
       } catch {}
-    }, 2900);
+    }, 1200);
     return () => clearTimeout(t);
   }, []);
   const closeSplash = () => {
     setSplash(false);
     try {
-      sessionStorage.setItem("sm_splash_seen", "1");
+      window.scrollTo(0, 0);
     } catch {}
+    setTimeout(() => document.getElementById("svc-input")?.focus(), 80);
   };
 
   // live AI-source indicator (updates when the user saves a key in chatbot settings)
@@ -305,8 +306,8 @@ export default function Home() {
         if (!res.ok) throw new Error("server");
         data = await res.json();
       } catch {
-        // Layer 3: offline dictionary translator — the demo never dies.
-        setError("Network issue — switched to built-in offline translation.");
+        // Layer 3: deterministic offline translator — labelled demo-safe.
+        setError("Network issue — switched to demo-safe draft mode (deterministic prototype output, not live AI).");
         data = {
           ...localTranslate(sanitized, lang),
           findings,
@@ -333,11 +334,7 @@ export default function Home() {
     try {
       window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
     } catch {}
-    // milestone celebration — stylized, capped, cancellable (see VfxOverlay)
-    try {
-      window.dispatchEvent(new CustomEvent("sm-vfx", { detail: { type: "tracers" } }));
-    } catch {}
-    cue("success");
+    cue("success"); // optional, off by default — calm chime instead of spectacle
   }
 
   function reset() {
@@ -593,7 +590,7 @@ export default function Home() {
     try {
       rec.start();
     } catch {}
-    premiumSpeak(timeWish() + ", soldier. Voice control online. Say help for commands.");
+    premiumSpeak(timeWish() + ". Voice control online. Say help for commands.");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jarvisOn]);
 
@@ -629,7 +626,6 @@ export default function Home() {
       {view === "input" ? (
         <>
           <TopBar mode={null} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={toggleJarvis} />
-          <Ticker />
 
           <h1 className="hero-title">
             {["Your", "experience"].map((w, i) => (
@@ -642,18 +638,16 @@ export default function Home() {
             </span>
           </h1>
           <p className="hero-sub rise" style={{ "--i": 3 }}>
-            Speak or type your service record — we screen it on this device, redact anything
-            sensitive, then translate it into civilian competencies, a recruiter-ready resume and
-            matched opportunities. <b>English, Hindi or Marathi.</b>
+            Turn a high-level description of your service into an editable civilian-career draft —
+            competencies, resume bullets and example pathways. <b>English, Hindi or Marathi.</b>
           </p>
 
-          <div className="privacy-note rise" style={{ "--i": 4 }}>
-            <span>🛡</span>
+          <div className="safe-warning rise" style={{ "--i": 4 }} role="note">
+            <span aria-hidden="true">⚠️</span>
             <span>
-              <b>First-pass screen, on this device.</b> Unit numbers, operation names, deployment
-              details and personal identifiers are redacted <i>before anything is forwarded</i> — it's
-              a smart safety net, not a guarantee, so review the sanitized draft before continuing.
-              Voice input uses your browser's speech service; <b>typing is the most private option.</b>
+              <b>Do not enter classified, unit, deployment, movement, operational, or other
+              sensitive service information.</b> Describe your work at a high level only — role,
+              years, what you managed, led, maintained or trained.
             </span>
           </div>
 
@@ -668,11 +662,11 @@ export default function Home() {
                 ))}
               </div>
 
-              <label className="visually-hidden" htmlFor="svc-input">Your service record</label>
+              <label className="visually-hidden" htmlFor="svc-input">Your service record (high-level, non-sensitive)</label>
               <textarea
                 id="svc-input"
                 className="textarea"
-                placeholder="Describe your service: role, years, what you managed, led, maintained, trained…"
+                placeholder="High-level description only: role, years, what you managed, led, maintained, trained…"
                 value={text + (interim ? " " + interim : "")}
                 onChange={(e) => setText(e.target.value)}
                 readOnly={listening}
@@ -696,9 +690,20 @@ export default function Home() {
                 🤖 AI source:{" "}
                 {aiSrc?.key
                   ? "your own key (" + (PROVIDERS.find((p) => p.id === aiSrc.provider)?.label.split(" (")[0] || aiSrc.provider) + ") — browser-direct, private"
-                  : "built-in engine (or offline fallback)"}{" "}
+                  : "demo-safe draft mode (deterministic prototype output, not live AI)"}{" "}
                 · add a free/paid key via the guide's ⚙
               </div>
+
+              <details className="how-handled">
+                <summary>How your draft is handled</summary>
+                <ul>
+                  <li><b>Stays in your browser:</b> the text you type, your language choice, and any keys or preferences you save in the guide's settings.</li>
+                  <li><b>What can be sent:</b> when you press translate, the screened draft is sent to this app's translation API. If you configured your own AI key, your browser sends it directly to that provider instead.</li>
+                  <li><b>What is not stored:</b> the app has no accounts and no server-side storage; the server keeps no copy of your draft.</li>
+                  <li><b>What to avoid:</b> classified, unit, deployment, movement, operational, or other sensitive service information — the first-pass screen reduces obvious matches, but it cannot guarantee safety.</li>
+                  <li><b>Demo mode:</b> without a configured AI key, the app produces deterministic prototype drafts — clearly labelled, not live AI advice.</li>
+                </ul>
+              </details>
 
               <div style={{ marginTop: 16 }}>
                 <button className="btn btn-primary" onClick={translate} disabled={!text.trim() || loading}>
@@ -710,8 +715,8 @@ export default function Home() {
 
           <Reveal delay={120}>
             <div className="card">
-              <h2>Try a real example</h2>
-              <p className="sub">Tap to prefill — the second one deliberately contains sensitive details to demo the Privacy Guard.</p>
+              <h2>Try a safe example</h2>
+              <p className="sub">Tap to prefill. The safety demo uses obviously fictional details to show how the sensitive-detail warning works — nothing in it is real.</p>
               <div className="examples">
                 {EXAMPLES.map((ex) => (
                   <button key={ex.label} className="example" onClick={() => { setText(ex.text); setInterim(""); }}>
@@ -725,7 +730,7 @@ export default function Home() {
           {error && <div className="err" role="alert">⚠ {error}</div>}
 
           <div className="footer">
-            🔒 No accounts · no server-side storage · stateless translation · sensitive terms redacted pre-AI
+            🔒 No accounts · no server-side storage · first-pass screening reduces obvious sensitive details (no guarantee)
             <br />
             <b>SecondMission</b> — built for Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI
           </div>
@@ -753,7 +758,7 @@ export default function Home() {
           </div>
 
           <div className="footer no-print">
-            🔒 Privacy-first by design: stateless server, zero storage, redaction before AI
+            🔒 No accounts · no server-side storage · first-pass screening reduces obvious sensitive details (no guarantee)
             <br />
             <b>SecondMission</b> — built for Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI
           </div>
@@ -761,7 +766,6 @@ export default function Home() {
       )}
 
       <MascotDock profile={view === "result" ? r : null} lang={lang} />
-      <VfxOverlay />
       <TourLayer lang={lang} view={view} />
       {view === "result" && showReveal && (
         <TranslationReveal
@@ -782,12 +786,12 @@ function TopBar({ mode, wish, musicState, onCycleMusic, jarvisOn, onToggleJarvis
           <span className="mark">2</span> SecondMission
         </div>
         <div className="tagline">Your service skills, translated. — PS 08 · Pune Hacks 2026</div>
-        {wish && <div className="wish-line">🌅 {wish}, soldier.</div>}
+        {wish && <div className="wish-line">🌅 {wish}</div>}
       </div>
       <div className="topbar-right">
         <div className={"mode-dot " + (mode === "ai" ? "ai" : mode === "demo" ? "demo" : mode === "byok" ? "ai" : "")}>
           <span className="d" />
-          {mode === "ai" ? "AI engine live" : mode === "byok" ? "Your key · private" : mode === "demo" ? "Offline demo mode" : "Privacy Guard ready"}
+          {mode === "ai" ? "AI engine live" : mode === "byok" ? "Your key · private" : mode === "demo" ? "Demo-safe draft mode" : "Privacy screen ready"}
         </div>
         <div className="ctrl-cluster">
           <button
