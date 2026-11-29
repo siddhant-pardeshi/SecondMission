@@ -122,6 +122,27 @@ t("wish: afternoon", timeWish(new Date(2026, 10, 29, 15, 0)) === "Good afternoon
 t("wish: evening", timeWish(new Date(2026, 10, 29, 20, 0)) === "Good evening");
 t("wish: late night", timeWish(new Date(2026, 10, 29, 2, 0)) === "Burning the midnight oil");
 
+// 6b. Multilingual command grammar (HI / Devanagari + Roman variants)
+const ML = [
+  ["अनुवाद करो", "translate"],
+  ["सारांश पढ़ो", "readSummary"],
+  ["मदद", "help"],
+  ["गाना बजाओ", "musicOn"],
+  ["गाना बंद", "musicOff"],
+  ["चैट खोलो", "chatOpen"],
+  ["चुप हो जाओ", "cancel"],
+  ["stop speaking", "cancel"],
+  ["translate karo", "translate"],
+  ["summary padho", "readSummary"],
+  ["music chalu", "musicOn"],
+  ["chup ho jao", "cancel"],
+];
+for (const [inp, expected] of ML) {
+  t("cmd hi/roman: " + inp, (matchCommand(inp)?.id || null) === expected);
+}
+t("example arg: उदाहरण दो", matchCommand("उदाहरण दो")?.args?.n === 2);
+t("cancel outranks stopListening", matchCommand("stop speaking")?.id === "cancel");
+
 // 7. ElevenLabs voice config
 t("EL: valid voice id builds endpoint", elEndpoint("FGY2WhTYpPnrIDTdsKH5") === "https://api.elevenlabs.io/v1/text-to-speech/FGY2WhTYpPnrIDTdsKH5");
 t("EL: rejects empty voice id", elEndpoint("") === null);

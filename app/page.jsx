@@ -6,7 +6,7 @@ import { localTranslate, RADAR_CATS } from "@/lib/demoMode";
 import { safeJson } from "@/lib/llm";
 import { readByok, byokChat, PROVIDERS } from "@/lib/byok";
 import { buildTranslatePrompt } from "@/lib/prompts";
-import { matchCommand, timeWish, speak as premiumSpeak, setDuckHandler, setSpeakingHandler, primeVoices, COMMAND_HELP } from "@/lib/voice";
+import { matchCommand, timeWish, speak as premiumSpeak, cancelSpeech, setDuckHandler, setSpeakingHandler, primeVoices, COMMAND_HELP } from "@/lib/voice";
 import { toggleVibe, setDuck, blip } from "@/lib/vibe";
 import { buildResumeMd } from "@/lib/exporters";
 import { matchOpportunities } from "@/lib/opportunities";
@@ -193,6 +193,7 @@ export default function Home() {
   const speakRef = useRef(false);
   const toastT = useRef(null);
   const actionsRef = useRef(null);
+  const silenceT = useRef(null);
 
   // cinematic title card: once per session, auto-dismiss, keyboard + click skip
   useEffect(() => {
@@ -261,11 +262,15 @@ export default function Home() {
       setError("Voice input needs Chrome or Edge. Typing works exactly the same.");
       return;
     }
+    // one microphone, one intention — dictation takes over from command mode
+    if (jarvisOn) setJarvisOn(false);
     const rec = new SR();
     rec.continuous = true;
     rec.interimResults = true;
     rec.lang = LANGS.find((l) => l.code === lang)?.speech || "en-IN";
+    let lastVoice = Date.now();
     rec.onresult = (e) => {
+      lastVoice = Date.now();
       let inter = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const seg = e.results[i][0].transcript;
@@ -274,9 +279,13 @@ export default function Home() {
       }
       setInterim(inter);
     };
-    rec.onend = () => setListening(false);
+    rec.onend = () => {
+      setListening(false);
+      if (silenceT.current) clearInterval(silenceT.current);
+    };
     rec.onerror = (ev) => {
       setListening(false);
+      if (silenceT.current) clearInterval(silenceT.current);
       if (ev.error === "not-allowed") setError("Mic blocked — allow mic permission, or type instead.");
     };
     recRef.current = rec;
@@ -284,6 +293,15 @@ export default function Home() {
     setInterim("");
     rec.start();
     setListening(true);
+    // silence auto-stop: 8s without speech ends the session cleanly
+    if (silenceT.current) clearInterval(silenceT.current);
+    silenceT.current = setInterval(() => {
+      if (Date.now() - lastVoice > 8000) {
+        try {
+          rec.stop();
+        } catch {}
+      }
+    }, 1000);
   }
 
   async function translate() {
@@ -377,6 +395,18 @@ export default function Home() {
     return st;
   }
 
+  function toggleJarvis() {
+    // one microphone, one intention — command mode takes over from dictation
+    if (listening) {
+      try {
+        recRef.current?.stop();
+      } catch {}
+      setListening(false);
+      if (silenceT.current) clearInterval(silenceT.current);
+    }
+    setJarvisOn((v) => !v);
+  }
+
   function cycleMusic() {
     const order = ["off", "lofi", "synth", "dream"];
     const next = order[(order.indexOf(musicState) + 1) % order.length];
@@ -401,6 +431,16 @@ export default function Home() {
     const say = (t) => premiumSpeak(t);
 
     switch (cmd.id) {
+      case "cancel":
+        cancelSpeech();
+        if (listening) {
+          try {
+            recRef.current?.stop();
+          } catch {}
+          setListening(false);
+        }
+        showToast("Stopped — mic and voice are quiet now.");
+        break;
       case "translate":
         if (viewRef.current === "input" && text.trim()) {
           premiumSpeak("Translating now.");
@@ -609,7 +649,7 @@ export default function Home() {
         {chrome}
         {splash && <Splash onDone={closeSplash} />}
 
-        <TopBar mode={null} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={() => setJarvisOn((v) => !v)} />
+        <TopBar mode={null} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={toggleJarvis} />
         <Ticker />
 
         <h1 className="hero-title">
@@ -722,7 +762,7 @@ export default function Home() {
     <div className="wrap view-fade">
       {chrome}
 
-      <TopBar mode={r.mode} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={() => setJarvisOn((v) => !v)} />
+      <TopBar mode={r.mode} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={toggleJarvis} />
 
       <div className="resulthead">
         <h1 id="result-title" tabIndex={-1}>{r.civilian_title || "Civilian Profile"}</h1>

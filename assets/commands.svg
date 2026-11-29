@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-label="SecondMission voice command cheat sheet">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0f1c"/>
+      <stop offset="0.6" stop-color="#101a2e"/>
+      <stop offset="1" stop-color="#0a0f1c"/>
+    </linearGradient>
+    <linearGradient id="amber2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f5a623"/>
+      <stop offset="1" stop-color="#ff8a3d"/>
+    </linearGradient>
+    <filter id="blur2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="50"/></filter>
+  </defs>
+
+  <style>
+    .hdr { animation: rise 0.9s cubic-bezier(.16,1,.3,1) both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+    .col-h { font-family: Inter, 'Segoe UI', Arial, sans-serif; font-size: 20px; font-weight: 800; letter-spacing: 3px; }
+    .cyc { opacity: 0; animation: cyc 12s linear infinite; }
+    @keyframes cyc { 0% { opacity: 0; } 3% { opacity: 1; } 22% { opacity: 1; } 25% { opacity: 0; } 100% { opacity: 0; } }
+    .s1 { animation-delay: 0s; } .s2 { animation-delay: 3s; } .s3 { animation-delay: 6s; } .s4 { animation-delay: 9s; }
+    .glowdot { animation: blink2 2s infinite; }
+    @keyframes blink2 { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+    .orb2 { animation: drift 20s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+    @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(-70px,50px) scale(1.14); } }
+  </style>
+
+  <rect width="1200" height="640" fill="url(#bg2)"/>
+  <g filter="url(#blur2)"><circle class="orb2" cx="1020" cy="140" r="150" fill="#5b8cff" opacity="0.20"/></g>
+  <g filter="url(#blur2)"><circle class="orb2" cx="160" cy="540" r="140" fill="#f5a623" opacity="0.16"/></g>
+  <g stroke="#1e2c47" opacity="0.3"><path d="M0 107 H1200 M0 214 H1200 M0 321 H1200 M0 428 H1200 M0 535 H1200"/></g>
+
+  <text class="hdr" x="80" y="80" font-family="Anton, 'Archivo Black', Impact, 'Arial Black', sans-serif" font-size="44" fill="#e8eefc" letter-spacing="2">🎙 VOICE COMMAND CHEAT SHEET</text>
+  <text class="hdr" x="82" y="116" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="17" fill="#93a3c4">JARVIS mode · works in English, हिंदी and Roman-script Hinglish · say "help" anytime</text>
+  <circle class="glowdot" cx="1120" cy="66" r="7" fill="#35d07f"/>
+  <text x="1140" y="72" font-family="Inter, Arial, sans-serif" font-size="15" fill="#35d07f" font-weight="700">LIVE</text>
+
+  <!-- column headers -->
+  <text class="col-h" x="100" y="170" fill="#5b8cff">ENGLISH</text>
+  <text class="col-h" x="470" y="170" fill="#f5a623">हिंदी / देवनागरी</text>
+  <text class="col-h" x="830" y="170" fill="#ff8a3d">HINGLISH (SPOKEN)</text>
+
+  <!-- cycling command rows: 4 slides of 4 commands -->
+  <g font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="21" font-weight="600">
+    <g class="cyc s1">
+      <text x="100" y="240" fill="#e8eefc">Translate this</text>
+      <text x="470" y="240" fill="#e8eefc">अनुवाद करो</text>
+      <text x="830" y="240" fill="#e8eefc">translate karo</text>
+      <text x="100" y="300" fill="#e8eefc">Read the summary</text>
+      <text x="470" y="300" fill="#e8eefc">सारांश पढ़ो</text>
+      <text x="830" y="300" fill="#e8eefc">summary padho</text>
+      <text x="100" y="360" fill="#e8eefc">What are my strengths</text>
+      <text x="470" y="360" fill="#e8eefc">ताकतें बताओ</text>
+      <text x="830" y="360" fill="#e8eefc">strengths batao</text>
+      <text x="100" y="420" fill="#e8eefc">Open mission control</text>
+      <text x="470" y="420" fill="#e8eefc">चैट खोलो</text>
+      <text x="830" y="420" fill="#e8eefc">coach kholo</text>
+    </g>
+    <g class="cyc s2">
+      <text x="100" y="240" fill="#e8eefc">Play some lo-fi</text>
+      <text x="470" y="240" fill="#e8eefc">गाना बजाओ</text>
+      <text x="830" y="240" fill="#e8eefc">music chalu</text>
+      <text x="100" y="300" fill="#e8eefc">Stop the music</text>
+      <text x="470" y="300" fill="#e8eefc">गाना बंद</text>
+      <text x="830" y="300" fill="#e8eefc">music band kar</text>
+      <text x="100" y="360" fill="#e8eefc">Switch to Hindi</text>
+      <text x="470" y="360" fill="#e8eefc">हिंदी में बदलो</text>
+      <text x="830" y="360" fill="#e8eefc">hindi me badlo</text>
+      <text x="100" y="420" fill="#e8eefc">Load example two</text>
+      <text x="470" y="420" fill="#e8eefc">उदाहरण दो</text>
+      <text x="830" y="420" fill="#e8eefc">example do</text>
+    </g>
+    <g class="cyc s3">
+      <text x="100" y="240" fill="#e8eefc">Read my roles</text>
+      <text x="470" y="240" fill="#e8eefc">भूमिकाएँ बताओ</text>
+      <text x="830" y="240" fill="#e8eefc">roles batao</text>
+      <text x="100" y="300" fill="#e8eefc">Download resume</text>
+      <text x="470" y="300" fill="#e8eefc">रिज़्यूमे दो</text>
+      <text x="830" y="300" fill="#e8eefc">resume do</text>
+      <text x="100" y="360" fill="#e8eefc">Print / save as PDF</text>
+      <text x="470" y="360" fill="#e8eefc">प्रिंट करो</text>
+      <text x="830" y="360" fill="#e8eefc">print karo</text>
+      <text x="100" y="420" fill="#e8eefc">Start over</text>
+      <text x="470" y="420" fill="#e8eefc">नई शुरुआत</text>
+      <text x="830" y="420" fill="#e8eefc">nayi shuruaat</text>
+    </g>
+    <g class="cyc s4">
+      <text x="100" y="240" fill="#ff6b6b">Stop speaking</text>
+      <text x="470" y="240" fill="#ff6b6b">चुप हो जाओ</text>
+      <text x="830" y="240" fill="#ff6b6b">chup ho jao</text>
+      <text x="100" y="300" fill="#ff6b6b">Stop listening</text>
+      <text x="470" y="300" fill="#ff6b6b">सुनना बंद</text>
+      <text x="830" y="300" fill="#ff6b6b">sunna band</text>
+      <text x="100" y="360" fill="#e8eefc">What's the time</text>
+      <text x="470" y="360" fill="#e8eefc">कितने बजे हैं</text>
+      <text x="830" y="360" fill="#e8eefc">time kya hua</text>
+      <text x="100" y="420" fill="#e8eefc">Help</text>
+      <text x="470" y="420" fill="#e8eefc">मदद</text>
+      <text x="830" y="420" fill="#e8eefc">madad karo</text>
+    </g>
+  </g>
+
+  <g class="hdr">
+    <rect x="80" y="545" rx="16" width="1040" height="52" fill="rgba(53,208,127,0.07)" stroke="#35d07f"/>
+    <text x="600" y="580" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="17" fill="#bfe9d4">🛡 Every command runs through the Privacy Guard first — sanitized text only, always. Tap 🎙 JARVIS to begin.</text>
+  </g>
+</svg>

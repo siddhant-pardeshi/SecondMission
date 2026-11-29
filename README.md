@@ -179,17 +179,71 @@ every feature.
 
 ## 🎙 JARVIS voice control + 🎵 Vibe engine
 
-Tap **🎙 JARVIS** (top right) and the app listens in English — say *"translate"*, *"read the
-summary"*, *"open mission control"*, *"load example two"*, *"switch to Hindi"*, *"print"*, *"play
-some lo-fi"*, *"stop listening"* — with a time-based wish on wake ("Good evening, soldier").
-A premium system voice replies; the soundtrack **ducks automatically** whenever it speaks.
+Tap **🎙 JARVIS** (top right) and the app listens — in **English, हिंदी, or Roman-script
+Hinglish** — with a time-based wish on wake. One microphone, one intention: starting dictation
+or command mode always stops the other. *"Stop speaking" / "chup ho jao"* instantly silences
+everything. The soundtrack **ducks automatically** whenever anyone speaks.
 
-Tap **🎵 MUSIC** to cycle a **procedurally generated soundtrack** (Web Audio, zero assets, zero
-copyright): Lo-Fi Focus (84 BPM boom-bap + warm pads + vinyl crackle) → Synth Drive (116 BPM
-pulse + delayed arp) → off. Starts only on your click (autoplay-safe), stays quiet under speech.
+<div align="center">
+<img src="assets/commands.svg" alt="Animated voice command cheat sheet — English, Hindi, Hinglish" width="88%" />
+</div>
 
-New modules: `lib/voice.js` (TTS engine + pure command grammar), `lib/vibe.js` (audio engine),
-`lib/exporters.js` (shared resume/briefing builders).
+**Every command (say it in any of the three columns):**
+
+| Intent | English | हिंदी | Hinglish |
+|---|---|---|---|
+| Translate the record | Translate this | अनुवाद करो | translate karo |
+| Read the summary | Read the summary | सारांश पढ़ो | summary padho |
+| Read strengths | What are my strengths | ताकतें बताओ | strengths batao |
+| Read roles | Read my roles | भूमिकाएँ बताओ | roles batao |
+| Read opportunities | Any opportunities | मौके बताओ | opportunities batao |
+| Open / close coach | Open mission control | चैट खोलो / चैट बंद | coach kholo |
+| Cover letter / LinkedIn / pitch / gap / ATS / interview | — via quick-action chips — | | |
+| Music | Play some lo-fi / stop the music | गाना बजाओ / गाना बंद | music chalu / band |
+| Language | Switch to Hindi / Marathi / English | हिंदी में बदलो | hindi me badlo |
+| Load example | Load example two | उदाहरण दो | example do |
+| Print / PDF | Print it | प्रिंट करो | print karo |
+| Export resume | Download resume | रिज़्यूमे दो | resume do |
+| Clear input / reset | Clear the input / start over | नई शुरुआत | nayi shuruaat |
+| **Stop everything** | **Stop speaking / listening** | **चुप हो जाओ / सुनना बंद** | **chup ho jao** |
+| Time / help | What's the time / help | कितने बजे / मदद | time kya hua / madad |
+
+**Dictation vs command mode are mutually exclusive** — one recognition session owns the
+microphone; switching modes stops the other cleanly. Dictation auto-stops after 8s of silence;
+the transcript lands in the editable textarea for review before anything happens.
+
+**Privacy truth:** voice input uses your **browser's speech service** (Chrome/Edge process it
+with their speech service — that's their behavior, not ours). Typing is the privacy-default.
+The Privacy Guard screens the transcript *before any AI request*, wherever it came from.
+
+**⚙ AI Connections (session-first keys):** provider presets (OpenAI / Groq / OpenRouter /
+Z.ai GLM) with test + friendly diagnostics; keys default to **this session only** — "Remember
+on this device" is an explicit opt-in (shared-device warning included), Remove clears both
+stores. ElevenLabs human voice follows the same pattern. Advanced custom endpoints are
+HTTPS-only and carry a clear warning about where the sanitized prompt + key go.
+
+**🧭 Personalisation (optional, local-only):** preferred name, communication style
+(Professional / Warm / Mission-inspired) and a current goal — stored only in your browser,
+**disclosed before any AI request includes them**, and one-click clearable. The coach's tone
+adapts: no more automatic "soldier" unless you choose Mission-inspired.
+
+### 🌙 The soundtrack — three procedural moods
+Tap **🎵 MUSIC** to cycle **procedurally generated soundtracks** (Web Audio, zero assets, zero
+copyright): **Lo-Fi Focus** (84 BPM boom-bap + warm pads + vinyl crackle) → **Synth Drive**
+(116 BPM pulse + delayed arp) → **🌙 Dream** (slow detuned ambient pads, sub layer, echoing
+pentatonic plucks through a 1.1s delay) → off. Starts only on your click; everything ducks
+under speech; keyboard users and reduced-motion users are never blocked by it.
+
+### 🧠 Mission Control — 12 emotions, mapped to real events
+idle (blink) · happy (greeting/success) · excited (action tapped) · thinking (processing) ·
+proud (deliverable generated) · **surprised (sensitive content detected — shield pops)** ·
+concerned (network error) · encouraging (offline mode active) · celebrating (voice test
+success) · sleepy (30s idle) · love (you say thanks) · curious (being dragged) — each with an
+aria-live caption. Drag the coach (and the window) anywhere; on mobile it's a bottom sheet.
+
+Modules behind it: `lib/voice.js` (TTS resolution incl. ElevenLabs, premium system voice,
+command grammar, wishes, speech cancel), `lib/vibe.js` (three-mood audio engine), `lib/prefs.js`
+(local-only personalisation), `lib/exporters.js` (shared resume/briefing builders).
 
 ### 🔊 Human voice (ElevenLabs) — optional, 2-minute setup
 

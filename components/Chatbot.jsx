@@ -3,9 +3,10 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { buildChatPrompt, buildActionPrompt } from "@/lib/prompts";
 import { offlineChat, offlineAction } from "@/lib/offlineActions";
-import { readByok, saveByok, clearByok, testByok, byokChat, PROVIDERS } from "@/lib/byok";
+import { readByok, hasDurableByok, saveByok, clearByok, testByok, byokChat, PROVIDERS } from "@/lib/byok";
 import { screenText } from "@/lib/guardrail";
-import { timeWish, readEl, saveEl, clearEl, testEl, EL_MODELS, EL_VOICE_PRESETS } from "@/lib/voice";
+import { timeWish, readEl, hasDurableEl, saveEl, clearEl, testEl, EL_MODELS, EL_VOICE_PRESETS } from "@/lib/voice";
+import { loadPrefs, savePrefs, clearPrefs } from "@/lib/prefs";
 
 /* ============================================================
    12 EMOTIONS — one for every user move
@@ -254,7 +255,12 @@ export default function Chatbot({ profile }) {
   const [el, setEl] = useState(null);
   const [elDraft, setElDraft] = useState({ key: "", voiceId: "FGY2WhTYpPnrIDTdsKH5", model: "eleven_turbo_v2_5" });
   const [elStatus, setElStatus] = useState(null);
+  const [rememberByok, setRememberByok] = useState(false);
+  const [rememberEl, setRememberEl] = useState(false);
+  const [prefs, setPrefs] = useState({ name: "", tone: "professional", goal: "" });
+  const [prefsDraft, setPrefsDraft] = useState({ name: "", tone: "professional", goal: "" });
   const [lastServerMode, setLastServerMode] = useState(null);
+  const prefsRef = useRef(null);
 
   const bodyRef = useRef(null);
   const greeted = useRef(false);
@@ -269,18 +275,25 @@ export default function Chatbot({ profile }) {
   const fab = useDrag("sm_bot_fab_pos");
   const panel = useDrag("sm_bot_panel_pos");
 
-  /* byok + human-voice config load + live refresh */
+  /* byok + human-voice + preferences load + live refresh */
   useEffect(() => {
     const load = () => {
       setByok(readByok());
       setEl(readEl());
+      setRememberByok(hasDurableByok());
+      setRememberEl(hasDurableEl());
+      const p = loadPrefs();
+      setPrefs(p);
+      prefsRef.current = p;
     };
     load();
     window.addEventListener("sm-byok-changed", load);
     window.addEventListener("sm-el-changed", load);
+    window.addEventListener("sm-prefs-changed", load);
     return () => {
       window.removeEventListener("sm-byok-changed", load);
       window.removeEventListener("sm-el-changed", load);
+      window.removeEventListener("sm-prefs-changed", load);
     };
   }, []);
 
@@ -333,12 +346,20 @@ export default function Chatbot({ profile }) {
   function ensureGreeting() {
     if (greeted.current) return;
     greeted.current = true;
+    const p = prefsRef.current || {};
+    const nameBit = p.name ? ", " + p.name : "";
+    const opener =
+      p.tone === "mission"
+        ? `${timeWish()}${nameBit}, soldier. 🫡 **Reporting for duty!**`
+        : p.tone === "warm"
+        ? `${timeWish()}${nameBit}. 💛 I'm really glad you're here.`
+        : `${timeWish()}${nameBit}.`;
     pushBot(
-      `${timeWish()}, soldier. 🫡 **Reporting for duty!** I'm Mission Control — your AI career coach.\n\n` +
+      `${opener} **I'm Mission Control** — your AI career coach.\n\n` +
         (profile?.civilian_title
           ? `I can see your profile: **${profile.civilian_title}**. Try 📝 Cover letter, 🎤 Mock interview — or ask me to explain any strength on your radar.\n\n`
           : "Translate your service record first and I'll coach you from it.\n\n") +
-        "⚙ Want fully AI-written answers? Configure a **free** API key (Groq / OpenRouter / GLM-flash) — your key never leaves your browser."
+        "⚙ Connect AI (free tiers work) or a human ElevenLabs voice — your keys stay on this device."
     );
   }
 
@@ -386,7 +407,7 @@ export default function Chatbot({ profile }) {
         try {
           const built =
             action === "chat"
-              ? buildChatPrompt({ message: payload.message, history: safeHistory, profile })
+              ? buildChatPrompt({ message: payload.message, history: safeHistory, profile, prefs: prefsRef.current })
               : buildActionPrompt(action, payload, profile);
           const text = await byokChat(by, built);
           return { text, mode: "byok" };
@@ -487,18 +508,31 @@ export default function Chatbot({ profile }) {
     const cur = readByok();
     setDraft(cur ? { ...cur } : { provider: "groq", key: "", model: "", baseUrl: "" });
     setByokStatus(null);
+    setRememberByok(hasDurableByok());
     const e = readEl();
     setElDraft(e ? { ...e } : { key: "", voiceId: "FGY2WhTYpPnrIDTdsKH5", model: "eleven_turbo_v2_5" });
+    setRememberEl(hasDurableEl());
     setElStatus(null);
+    const p = loadPrefs();
+    setPrefsDraft({ ...p });
     setSettingsOpen(true);
     setEmotionTemp("happy", 1200);
+  }
+  function savePrefsCfg() {
+    savePrefs({ ...prefsDraft });
+    setElStatus({ ok: true, msg: "Preferences saved — local only, and disclosed to the AI when included." });
+  }
+  function clearPrefsCfg() {
+    clearPrefs();
+    setPrefsDraft({ name: "", tone: "professional", goal: "" });
+    setElStatus({ ok: true, msg: "Personalisation cleared." });
   }
   async function saveElCfg() {
     if (!String(elDraft.key || "").trim() || !String(elDraft.voiceId || "").trim()) {
       setElStatus({ ok: false, msg: "API key and Voice ID are both required." });
       return;
     }
-    saveEl({ ...elDraft });
+    saveEl({ ...elDraft }, rememberEl);
     setEl(readEl());
     setElStatus({ ok: true, msg: "Saved in your browser only. Test it below 👇" });
   }
@@ -519,7 +553,7 @@ export default function Chatbot({ profile }) {
       setByokStatus({ ok: false, msg: "Key required — or Clear to use server/offline mode." });
       return;
     }
-    saveByok({ ...draft });
+    saveByok({ ...draft }, rememberByok);
     setByok(readByok());
     setByokStatus({ ok: true, msg: "Saved in your browser only. Test it below 👇" });
   }
@@ -574,6 +608,7 @@ export default function Chatbot({ profile }) {
                 </div>
               </div>
             </div>
+            {/* eslint-disable-next-line */}
             <div className="bot-head-btns">
               <button className="bot-ib" title="AI provider / API key (free or paid)" onClick={openSettings}>⚙</button>
               <button className="bot-ib" title="Close" onClick={() => setOpen(false)}>✕</button>
@@ -615,6 +650,14 @@ export default function Chatbot({ profile }) {
               <label className="bs-label">Model</label>
               <input className="bs-input" placeholder={PROVIDERS.find((p) => p.id === draft.provider)?.model || "model id"} value={draft.model} onChange={(e) => setDraft((d) => ({ ...d, model: e.target.value }))} />
               {byokStatus && <div className={"bs-status " + (byokStatus.ok === true ? "ok" : byokStatus.ok === false ? "bad" : "")}>{byokStatus.msg}</div>}
+              <label className="bs-check">
+                <input type="checkbox" checked={rememberByok} onChange={(e) => setRememberByok(e.target.checked)} />
+                Remember AI key on this device
+              </label>
+              <p className="bs-note">
+                Unchecked = <b>this session only</b> (survives a reload, cleared when the tab closes). Remembered keys stay
+                in this browser until removed — avoid on shared devices.
+              </p>
               <div className="bs-row">
                 <button className="bs-btn primary" onClick={saveSettings}>Save key</button>
                 <button className="bs-btn" onClick={doTest}>Test</button>
@@ -647,10 +690,36 @@ export default function Chatbot({ profile }) {
                 ))}
               </select>
               {elStatus && <div className={"bs-status " + (elStatus.ok === true ? "ok" : elStatus.ok === false ? "bad" : "")}>{elStatus.msg}</div>}
+              <label className="bs-check">
+                <input type="checkbox" checked={rememberEl} onChange={(e) => setRememberEl(e.target.checked)} />
+                Remember voice key on this device
+              </label>
               <div className="bs-row">
                 <button className="bs-btn primary" onClick={saveElCfg}>Save voice</button>
                 <button className="bs-btn" onClick={doTestEl}>Test voice</button>
                 <button className="bs-btn danger" onClick={doClearEl}>Remove</button>
+              </div>
+
+              <div className="bs-divider" />
+
+              <div className="bs-title">🧭 How should we support you? (optional, local-only)</div>
+              <p className="bs-note">
+                Stored only in this browser. When included in a request, only your name, tone and goal are
+                shared with the AI provider — disclosed here, always. Skip it and everything still works.
+              </p>
+              <label className="bs-label">Preferred name (optional)</label>
+              <input className="bs-input" value={prefsDraft.name} onChange={(e) => setPrefsDraft((d) => ({ ...d, name: e.target.value }))} placeholder="What should the coach call you?" />
+              <label className="bs-label">Communication style</label>
+              <select className="bs-input" value={prefsDraft.tone} onChange={(e) => setPrefsDraft((d) => ({ ...d, tone: e.target.value }))}>
+                <option value="professional">Professional — calm and civilian-focused</option>
+                <option value="warm">Warm — gentle and encouraging</option>
+                <option value="mission">Mission-inspired — light military framing</option>
+              </select>
+              <label className="bs-label">Goal right now (optional)</label>
+              <input className="bs-input" value={prefsDraft.goal} onChange={(e) => setPrefsDraft((d) => ({ ...d, goal: e.target.value }))} placeholder="resume / interview / first civilian role…" />
+              <div className="bs-row">
+                <button className="bs-btn primary" onClick={savePrefsCfg}>Save preferences</button>
+                <button className="bs-btn danger" onClick={clearPrefsCfg}>Clear personalisation</button>
               </div>
 
               <button className="bs-back" onClick={() => setSettingsOpen(false)}>← Back to chat</button>
