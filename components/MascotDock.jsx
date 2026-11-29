@@ -26,13 +26,14 @@ import { buildChatPrompt, buildActionPrompt } from "@/lib/prompts";
 import { offlineChat, offlineAction } from "@/lib/offlineActions";
 import { readByok, hasDurableByok, saveByok, clearByok, testByok, byokChat, PROVIDERS } from "@/lib/byok";
 import { screenText } from "@/lib/guardrail";
+import { isChatShortcut } from "@/lib/shortcuts";
 import { timeWish, ttsMode, resolveTtsStatus } from "@/lib/voice";
 import { loadPrefs, savePrefs, clearPrefs } from "@/lib/prefs";
 import { cue } from "@/lib/vibe";
 import Mascot, { captionFor } from "@/components/Mascot";
 import { isTourOpen } from "@/components/TourLayer";
 import {
-  loadDockPrefs, saveDockPrefs, migrateLegacy, clampPos, defaultPos, FAB_SIZE,
+  loadDockPrefs, saveDockPrefs, migrateLegacy, clampPos, defaultPos, FAB_SIZE, isPanelPlaced,
 } from "@/lib/dockPrefs";
 import { STARTERS, guideAnswer, starterLabel } from "@/lib/guideContent";
 
@@ -476,6 +477,31 @@ export default function MascotDock({ profile, lang = "en" }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [open, settingsOpen]);
 
+  // ⌘K / Ctrl+K opens the guide from anywhere — the one global shortcut we
+  // own (grammar lives in lib/shortcuts.js and is unit-tested). Escape still
+  // closes it; the tour keeps its own Escape while open.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (!isChatShortcut(e)) return;
+      if (isTourOpen()) return; // never punch through the guided tour
+      e.preventDefault();
+      if (open) {
+        setSettingsOpen(false);
+        setTimeout(() => inputRef.current?.focus(), 40);
+        return;
+      }
+      setOpen(true);
+      setSettingsOpen(false);
+      setEmotion("welcome");
+      backToIdleSoon(2000);
+      ensureGreeting();
+      setTimeout(() => inputRef.current?.focus(), 140);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   // tour finished → remember so the guide stops nudging about it
   useEffect(() => {
     const onDone = () => setPref("tourDone", true);
@@ -716,7 +742,7 @@ export default function MascotDock({ profile, lang = "en" }) {
           ref={panelRef}
           tabIndex={-1}
           className={
-            "dock-panel" + (sheet ? " sheet" : "") + (dragging ? " dragging" : "") + (panelPos ? " placed" : "") + (moveMode ? " moving" : "")
+            "dock-panel" + (sheet ? " sheet" : "") + (dragging ? " dragging" : "") + (isPanelPlaced(sheet, panelPos) ? " placed" : "") + (moveMode ? " moving" : "")
           }
           style={panelStyle}
           role="dialog"
@@ -921,8 +947,9 @@ export default function MascotDock({ profile, lang = "en" }) {
             ref={fabRef}
             type="button"
             className={"dock-fab" + (dragging ? " dragging" : "")}
-            title="Mission Guide — drag me anywhere, click to chat"
-            aria-label="Open the Mission Guide chat. Draggable; press the ✥ handle to move with the keyboard."
+            title="Mission Guide — drag me anywhere, click to chat, or press Ctrl/⌘ K"
+            aria-label="Open the Mission Guide chat. Shortcut Control or Command plus K. Draggable; press the ✥ handle to move with the keyboard."
+            aria-keyshortcuts="Control+K Meta+K"
             aria-expanded={open}
             onClick={toggleOpen}
             onPointerDown={(e) => startDrag(e, "fab")}

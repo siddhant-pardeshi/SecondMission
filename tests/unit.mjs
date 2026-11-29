@@ -6,13 +6,14 @@
 
 import { matchCommand, timeWish } from "../lib/voice.js";
 import { elTtsEndpoint, validateTtsRequest, elConfig, buildElPayload, mapUpstreamError, MAX_TTS_CHARS } from "../lib/tts.js";
-import { clampPos, loadDockPrefs, saveDockPrefs, DOCK_STORE_KEY, LEGACY_KEYS, DEFAULT_PREFS } from "../lib/dockPrefs.js";
+import { clampPos, loadDockPrefs, saveDockPrefs, isPanelPlaced, DOCK_STORE_KEY, LEGACY_KEYS, DEFAULT_PREFS } from "../lib/dockPrefs.js";
 import { TOUR_STEPS, guideAnswer, STARTERS } from "../lib/guideContent.js";
 import { buildResumeMd, buildMentorBriefing } from "../lib/exporters.js";
 import { screenText, deepScreen, mergeFindings } from "../lib/guardrail.js";
 import { checkRateLimit } from "../lib/rateLimit.js";
 import { matchOpportunities } from "../lib/opportunities.js";
 import { localTranslate } from "../lib/demoMode.js";
+import { isChatShortcut } from "../lib/shortcuts.js";
 
 let pass = 0;
 let total = 0;
@@ -242,6 +243,11 @@ t("dock: save → load roundtrip keeps clamped pos", (() => {
   const l = loadDockPrefs(1000, 800, fakeStore);
   return l.pos.x === 120 && l.pos.y === 90 && l.prefs.effects === false;
 })());
+t("dock: a mobile sheet counts as placed (chat is visible)", isPanelPlaced(true, null));
+t(
+  "dock: desktop panel is placed only with a measured position",
+  isPanelPlaced(false, { left: 10, top: 10 }) && !isPanelPlaced(false, null)
+);
 
 // 9. Guide content — real-feature contract
 t("guide: every tour step targets a real selector shape", TOUR_STEPS.every((s) => /^[.#][A-Za-z-]/.test(s.target)));
@@ -254,6 +260,17 @@ t("guide: unknown id → null", guideAnswer("does-not-exist") === null);
 t("guide: language fallback to EN", guideAnswer("guard", "xx") === guideAnswer("guard", "en"));
 t("guide: tour includes the safety-boundary step", TOUR_STEPS.some((s) => s.target === ".safe-warning" && /never|do not enter/i.test(s.body.en)));
 t("guide: no combat-era copy remains", !/war room|tank|missile|soldier/i.test(JSON.stringify(TOUR_STEPS) + STARTERS.map((s) => s.en).join(" ")));
+
+// 10. Keyboard shortcut grammar — ⌘K / Ctrl+K only, never a browser combo
+t("shortcut: ctrl+k opens the guide", isChatShortcut({ key: "k", ctrlKey: true }));
+t("shortcut: meta+k (shifted K) opens the guide", isChatShortcut({ key: "K", metaKey: true }));
+t("shortcut: plain k stays in the text field", !isChatShortcut({ key: "k" }));
+t(
+  "shortcut: alt/shift combos are left to the browser",
+  !isChatShortcut({ key: "k", ctrlKey: true, shiftKey: true }) &&
+    !isChatShortcut({ key: "k", metaKey: true, altKey: true })
+);
+t("shortcut: other keys and missing events are ignored", !isChatShortcut({ key: "j", ctrlKey: true }) && !isChatShortcut(null));
 
 console.log("");
 console.log(pass + "/" + total + " unit tests passed" + (pass === total ? " - ALL GREEN" : " - FIX REQUIRED"));

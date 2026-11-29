@@ -16,11 +16,35 @@
 
 *A privacy-conscious prototype that helps veterans turn high-level service experience into editable civilian-career drafts. It drafts, you review.*
 
-[Final deck (PDF)](docs/pitch/SecondMission_Pune_Hacks_Final.pdf) · [Editable PPTX](docs/pitch/SecondMission_Pune_Hacks_Final.pptx) · [Walkthrough video](docs/walkthrough.mp4) · [Source](https://github.com/siddhant-pardeshi/SecondMission)
+<div align="center">
+
+## ⚡ Everything in one click
+
+[![LIVE PROTOTYPE](https://img.shields.io/badge/%F0%9F%8C%90%20LIVE_PROTOTYPE-secondmission.vercel.app-5B8CFF?style=for-the-badge)](https://secondmission.vercel.app)
+[![WATCH](https://img.shields.io/badge/%E2%96%B6%20WATCH_TOUR-3%3A23_VIDEO-FF3D8B?style=for-the-badge)](docs/walkthrough.mp4)
+[![DECK](https://img.shields.io/badge/%F0%9F%93%84%20DECK-9_SLIDES_PDF-FFC35C?style=for-the-badge)](docs/pitch/SecondMission_Pune_Hacks_Final.pdf)
+
+[![EDIT](https://img.shields.io/badge/%E2%9C%8F%EF%B8%8F_EDIT-DECK_PPTX-8B5CF6?style=for-the-badge)](docs/pitch/SecondMission_Pune_Hacks_Final.pptx)
+[![VERIFY](https://img.shields.io/badge/%E2%9C%85%20VERIFY-124%2F124_TESTS-35D07F?style=for-the-badge)](#verify)
+[![PRIVACY](https://img.shields.io/badge/%F0%9F%9B%A1%20PRIVACY-DATA_FLOW_BOUNDARY-0B8F6B?style=for-the-badge)](#privacy)
+
+| I want to… | One click |
+|---|---|
+| **Try it now** | [🌐 Live prototype](https://secondmission.vercel.app) — safe input → review the warning → edit the draft |
+| **Watch** | [▶️ 3:23 walkthrough](docs/walkthrough.mp4) · [teaser GIF](assets/walkthrough-teaser.gif) |
+| **Present** | [📄 Final deck, PDF (9 slides)](docs/pitch/SecondMission_Pune_Hacks_Final.pdf) · [✏️ editable PPTX](docs/pitch/SecondMission_Pune_Hacks_Final.pptx) · [slide preview](#deck) |
+| **Check it's real** | [✅ Verify: `npm test` 124/124](#verify) · [🛡 privacy & data-flow boundary](#privacy) · [what is implemented vs claimed](#implemented) |
+| **See the build story** | [📸 Event photos + clip](#built-live) · [🎙 voice-command cheat sheet](#voice) · [architecture](#architecture) |
+| **Run it myself** | [⚙️ 3 local commands](#verify) · [`.env.example`](.env.example) · [privacy test matrix](docs/PRIVACY_REGRESSION.md) |
+| **Where it goes next** | [🗺 pilot + evaluation roadmap](#roadmap) |
+
+</div>
 
 </div>
 
 ---
+
+<a id="watch"></a>
 
 <div align="center">
 
@@ -57,9 +81,11 @@ A resume-draft tool with a privacy boundary: it warns against sensitive input, r
 3. Press the **safety demo** example card. Its details are obviously fictional and labelled as such. Watch the screen reduce them to █ blocks, by category.
 4. Press **Translate**. The draft (civilian title, summary, competencies, resume bullets) is generated and labelled **review before sharing**.
 5. Scroll the Command Center: Skill Passport, strengths, **Example pathways** (sample data, each lane links to its official source), 30/60/90 campaign, and a Human Handoff briefing you can export.
-6. In the chat guide, ask "What is Privacy Guard?" for the plain-language version.
+6. Open the chat guide with **Ctrl/⌘ K** (or the floating guide, or “open mission control” by voice) and ask "What is Privacy Guard?" for the plain-language version.
 
 Everything above works without any API key, network provider, or account.
+
+<a id="implemented"></a>
 
 ## What is genuinely implemented
 
@@ -75,6 +101,8 @@ Everything above works without any API key, network provider, or account.
 | Guide, tour, voice commands, sound cues | Shipped, all optional and off by default where they could distract. |
 
 **Not implemented / not claimed:** live verified opportunity feeds, verified placement outcomes, native-speaker-validated translations, eligibility decisions, or any partnership or endorsement.
+
+<a id="privacy"></a>
 
 ## Privacy and data-flow boundary
 
@@ -96,6 +124,8 @@ human voice (optional) ──────────→  /api/tts only; the Ele
 
 Demo data in this repo is fictional or high-level. The safety-demo example is labelled fictional in its own button text.
 
+<a id="voice"></a>
+
 ## 🎙 Voice commands cheat sheet
 
 <div align="center">
@@ -103,12 +133,16 @@ Demo data in this repo is fictional or high-level. The safety-demo example is la
 <br/><sub>Optional JARVIS-style control: one microphone at a time, "help" lists everything, stop-speaking always wins. Voice input uses your browser's speech service; typing stays the privacy-default.</sub>
 </div>
 
+<a id="deck"></a>
+
 ## Deck
 
 <div align="center">
 <a href="docs/pitch/SecondMission_Pune_Hacks_Final.pdf"><img src="docs/pitch/deck-preview.png" alt="SecondMission final deck, slide 3: the safe user journey" width="72%" /></a>
 <br/><sub><b>Final deck, 9 slides</b> — every slide render-checked. <a href="docs/pitch/SecondMission_Pune_Hacks_Final.pdf"><b>PDF</b></a> · <a href="docs/pitch/SecondMission_Pune_Hacks_Final.pptx"><b>PPTX</b></a></sub>
 </div>
+
+<a id="built-live"></a>
 
 ## 📸 Built live at the event
 
@@ -123,12 +157,14 @@ Demo data in this repo is fictional or high-level. The safety-demo example is la
 
 </div>
 
+<a id="verify"></a>
+
 ## Run and verify
 
 ```bash
 git clone https://github.com/siddhant-pardeshi/SecondMission.git
 cd SecondMission && npm install
-npm test          # 117/117 passing in the final checkout (the command is the source of truth, not a badge)
+npm test          # 124/124 passing in the final checkout (the command is the source of truth, not a badge)
 npm run build     # production build; /api/tts is registered as a server-only route
 npm run dev       # http://localhost:3000
 ```
@@ -136,6 +172,8 @@ npm run dev       # http://localhost:3000
 `node tests/unit.mjs` covers the voice command grammar, the sensitive-screen contract (categories and counts only), safe-input copy, pathway provenance (official URLs required, no percentages), dock preference clamping, and the TTS server config boundary.
 
 Optional server keys live in `.env.local` (git-ignored) and are documented in `.env.example`. Nothing in the client reads them.
+
+<a id="architecture"></a>
 
 ## Architecture (what a reviewer needs)
 
@@ -155,6 +193,8 @@ flowchart LR
 - `lib/guardrail.js` — the screen: regex categories + counts only, no samples echoed anywhere
 - `lib/opportunities.js` — sample pathways, official-source links, keyword-overlap signals (no percentages)
 - `app/api/tts/route.js` + `lib/tts.js` — server-side ElevenLabs proxy; key lives only in env vars
+
+<a id="roadmap"></a>
 
 ## Pilot and evaluation roadmap
 

@@ -615,13 +615,19 @@ export default function Home() {
   const r = view === "result" ? result || localTranslate("", lang) : null;
   const oppsCount = r ? matchOpportunities(r).length : 0;
 
-  /* ONE persistent tree: the Mission Guide, VFX layer and tour live here at
-     the root, so chat state, drag position and tour progress survive the
-     Intake ⇄ Result transition (old bug: the chat remounted per view). */
+  /* ONE persistent tree: the Mission Guide and the tour stay mounted at the
+     root, so chat state, drag position and tour progress survive the
+     Intake ⇄ Result transition (old bug: the chat remounted per view).
+
+     IMPORTANT: every fixed overlay (splash, guide, tour, reveal) is rendered
+     OUTSIDE .wrap. .wrap animates a transform (view-fade), and a transformed
+     ancestor becomes the containing block for position:fixed descendants —
+     that made the "floating" guide scroll away with the page and resolved
+     the mobile sheet against the wrong box. Keep overlays out here. */
   return (
+    <>
+    {chrome}
     <div className="wrap view-fade">
-      {chrome}
-      {splash && view === "input" && <Splash onDone={closeSplash} />}
 
       {view === "input" ? (
         <>
@@ -764,17 +770,19 @@ export default function Home() {
           </div>
         </>
       )}
-
-      <MascotDock profile={view === "result" ? r : null} lang={lang} />
-      <TourLayer lang={lang} view={view} />
-      {view === "result" && showReveal && (
-        <TranslationReveal
-          themes={(r.competencies || []).slice(0, 4).map((c) => ({ from: c.name, to: c.civilian_equivalent }))}
-          civilianTitle={r.civilian_title}
-          onDone={() => setShowReveal(false)}
-        />
-      )}
     </div>
+
+    {splash && view === "input" && <Splash onDone={closeSplash} />}
+    <MascotDock profile={view === "result" ? r : null} lang={lang} />
+    <TourLayer lang={lang} view={view} />
+    {view === "result" && showReveal && (
+      <TranslationReveal
+        themes={(r.competencies || []).slice(0, 4).map((c) => ({ from: c.name, to: c.civilian_equivalent }))}
+        civilianTitle={r.civilian_title}
+        onDone={() => setShowReveal(false)}
+      />
+    )}
+    </>
   );
 }
 
