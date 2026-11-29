@@ -3,7 +3,7 @@
 // lowercase variants + deepScreen), rate limiter, opportunity matcher,
 // language fallbacks (Hindi/Marathi), time wishes.
 
-import { matchCommand, timeWish } from "../lib/voice.js";
+import { matchCommand, timeWish, elEndpoint } from "../lib/voice.js";
 import { buildResumeMd, buildMentorBriefing } from "../lib/exporters.js";
 import { screenText, deepScreen, mergeFindings } from "../lib/guardrail.js";
 import { checkRateLimit } from "../lib/rateLimit.js";
@@ -121,6 +121,12 @@ t("wish: morning", timeWish(new Date(2026, 10, 29, 9, 0)) === "Good morning");
 t("wish: afternoon", timeWish(new Date(2026, 10, 29, 15, 0)) === "Good afternoon");
 t("wish: evening", timeWish(new Date(2026, 10, 29, 20, 0)) === "Good evening");
 t("wish: late night", timeWish(new Date(2026, 10, 29, 2, 0)) === "Burning the midnight oil");
+
+// 7. ElevenLabs voice config
+t("EL: valid voice id builds endpoint", elEndpoint("FGY2WhTYpPnrIDTdsKH5") === "https://api.elevenlabs.io/v1/text-to-speech/FGY2WhTYpPnrIDTdsKH5");
+t("EL: rejects empty voice id", elEndpoint("") === null);
+t("EL: rejects junk voice id", elEndpoint("has space!!") === null);
+t("EL: rejects path traversal", elEndpoint("../../secret") === null);
 
 console.log("");
 console.log(pass + "/" + total + " unit tests passed" + (pass === total ? " ✓" : " ✗ — FIX REQUIRED"));

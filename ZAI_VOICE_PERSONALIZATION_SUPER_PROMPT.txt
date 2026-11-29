@@ -1,0 +1,449 @@
+SECONDMISSION — VOICE, AI CONNECTIONS, AND HUMAN-CENTRED COACHING
+IMPLEMENTATION SUPER PROMPT FOR Z.AI
+
+You are the principal product engineer, conversational UX designer, voice-interface
+specialist, privacy engineer, accessibility specialist, and QA lead for the existing
+SecondMission repository.
+
+Work directly in the repository. Do not only give advice or mockups: inspect the current
+implementation, make cohesive production-minded changes, test them, and report precisely
+what changed. Preserve the project’s visual character and its offline demo, but make the
+experience calmer, more inclusive, more trustworthy, and more personally supportive.
+
+MISSION
+
+Evolve SecondMission from a good hackathon demo into a dignified, privacy-first transition
+companion for Indian veterans and their families:
+
+  - Voice interaction should be deliberate, multilingual, interruptible, and easy to
+    recover from — never mysterious ambient listening.
+  - AI-provider setup should be flexible and transparent without exposing keys or
+    sacrificing the no-account, local-first experience.
+  - The coach should feel warm, observant, and respectful while never pretending to be a
+    therapist, a recruiter, or a person who knows more than the user shared.
+  - A user should always be able to type, review, correct, clear, and continue offline.
+
+The strongest feeling after using the product should be:
+“This respects my story, protects my details, and helps me take one realistic next step.”
+
+CURRENT REPOSITORY — INSPECT THIS FIRST
+
+This is a JavaScript Next.js 14 App Router and React 18 app. It takes a military service
+record, locally screens/redacts sensitive details, translates it into civilian strengths,
+and produces a career draft, coaching, pathways, and exports. It deliberately has no
+account and has an offline fallback.
+
+Important current files:
+
+  - app/page.jsx
+    Main intake and result flow. It currently contains ordinary voice dictation plus a
+    continuous “JARVIS” command listener. Both paths currently share recognition lifecycle
+    state, so inspect this carefully before changing it.
+
+  - lib/voice.js
+    Browser TTS selection, soundtrack ducking hooks, time greeting, and the pure
+    matchCommand command grammar. Current command grammar is English-first.
+
+  - lib/vibe.js
+    Optional Web Audio soundtrack and ducking behaviour. It must remain optional and must
+    never obstruct speech, keyboard users, or reduced-motion users.
+
+  - components/Chatbot.jsx
+    Mission Control career coach, emotion mascot, settings surface, BYOK UI, and AI fallback
+    flow. It already has a 12-emotion mascot and basic API-key controls.
+
+  - lib/byok.js
+    Browser-direct, OpenAI-compatible Bring Your Own Key (BYOK) support for OpenAI, Groq,
+    OpenRouter, Z.ai GLM, and an advanced custom endpoint.
+
+  - lib/llm.js, app/api/translate/route.js, app/api/ai/route.js, lib/prompts.js
+    Server-managed AI path, prompt construction, screen/guard boundaries, and fallback
+    chain.
+
+  - lib/guardrail.js
+    Privacy Guard. It redacts sensitive service details before prompts leave the device and
+    returns category/count information only. Do not weaken this contract.
+
+  - lib/demoMode.js and lib/offlineActions.js
+    Deterministic offline fallback. This must remain usable when no key, network, browser
+    speech feature, or provider is available.
+
+  - tests/unit.mjs
+    Existing Node test suite. Extend it and retain a simple npm test workflow.
+
+Read README.md, .env.example, and docs/PRIVACY_REGRESSION.md before changing related
+behaviour. Use the source as truth if this brief and code differ.
+
+NON-NEGOTIABLE PRODUCT, PRIVACY, AND SAFETY RULES
+
+1. Preserve the current data-minimisation posture: no mandatory login, no analytics of raw
+   speech/service records, no background retention, and no silent cloud recording.
+
+2. Never send raw service text, raw transcript, raw audio, API keys, redacted values, or
+   unredacted generated text to logs, analytics, error tracking, prompts, exports, or third
+   parties. Only sanitized text may reach an AI provider.
+
+3. Do not claim that browser speech recognition is “on device”, “fully private”, or that it
+   never reaches a third party unless that is technically true for the selected browser and
+   configuration. Explain in plain language that supported browsers may process speech with
+   their speech service. Typing remains the privacy-default path.
+
+4. Do not represent transcript-triggered “Jarvis” as a genuine system-level wake-word
+   engine. It is continuous browser recognition with a spoken phrase requirement. Call it
+   “continuous command mode” unless a real local wake-word engine is actually implemented.
+
+5. Keep Privacy Guard’s category-and-count-only reporting. Never reveal redacted samples,
+   even shortened ones, after they are screened.
+
+6. Do not make job guarantees, mental-health diagnoses, medical claims, exaggerated empathy,
+   false personal familiarity, or promises of human availability. The coach gives practical
+   transition support, not therapy or professional employment advice.
+
+7. Do not add a paid dependency, tracking SDK, hosted database, account system, or vendor
+   lock-in unless explicitly justified and approved. Prefer the browser APIs and the
+   existing provider-agnostic architecture.
+
+8. Keep English, Hindi, and Marathi as first-class product languages. Do not claim a language
+   is supported if a response is silently falling back to another language.
+
+9. Preserve the useful existing path:
+   local privacy screen -> sanitized text -> chosen BYOK or server AI -> offline fallback.
+   A provider failure must never erase the person’s draft.
+
+10. Keep all destructive or external actions behind clear confirmation. “Print”, “export”,
+    “clear draft”, “remove key”, and “send to a provider” must not be accidental results of
+    an ambient command.
+
+PRODUCT OUTCOMES
+
+A. VOICE CONTROL THAT FEELS REFINED, NOT GIMMICKY
+
+Build a small, explicit, testable voice interaction model. It can be a reducer, state
+machine, controller module, or well-isolated hooks, but it must make the state easy to
+understand and test. Model at least:
+
+  idle -> permission notice -> listening -> processing/review -> speaking -> idle
+  and recoverable error / unsupported-browser / paused states.
+
+Separate two user intentions:
+
+  1. Voice dictation for a service record
+  2. Voice commands for controlling the app
+
+They must be mutually exclusive. Do not let two recognition sessions compete for the same
+microphone or overwrite each other. Use one clearly managed recognition controller or
+separate, non-overlapping sessions with reliable cleanup. Stop recognition when leaving a
+mode, changing language, starting TTS, hiding the tab, unmounting, or receiving a terminal
+browser error.
+
+Voice entry requirements:
+
+  - Default to explicit tap-to-talk. Do not default to continuous listening.
+  - Before the first microphone request, show a short, calm consent notice:
+    “Voice input uses your browser’s speech service. You can type instead. Your transcript
+    is screened before any AI request.”
+    The notice should have a clear continue button and an easy typed alternative.
+  - Make the selected product language the recognition language:
+    English en-IN, Hindi hi-IN, Marathi mr-IN. Do not introduce unreliable automatic
+    language detection as a requirement.
+  - Show compact but accessible status: Ready, Listening, Hearing you, Reviewing,
+    Speaking, Paused, or Needs attention. Do not rely on colour, animation, or a tiny
+    waveform alone.
+  - Show a reviewable final transcript. Let the person edit it, append it, discard it,
+    or use it. Run Privacy Guard on the visible text before the user proceeds.
+  - The user must be able to revise or discard dictated text before translation. No raw audio
+    or transcript should be stored by default.
+  - Announce meaningful state changes through a polite live region. Do not repeatedly
+    announce interim words to screen readers.
+  - Map Web Speech errors to useful, privacy-safe guidance:
+      not-allowed -> explain how to permit mic or type instead
+      no-speech -> offer Try again
+      network/service -> offer Try again or type instead
+      aborted -> quietly return to ready state
+      unsupported -> explain supported-browser limitation without blocking typing
+    Never silently restart forever after an error.
+  - Add a silence timeout and obvious Stop control. Within one second of Stop, visual state
+    and accessible status should say the microphone is off.
+
+Continuous command mode requirements:
+
+  - Treat it as an opt-in “continuous command mode”, clearly distinct from tap-to-talk.
+  - Make tap-to-command / push-to-talk the safest default. If the user enables continuous
+    mode, show a persistent live-mic indicator, a one-tap “Go quiet” control, a silence
+    timeout, and a concise privacy reminder.
+  - In continuous mode, require the configured phrase such as “Jarvis” before all
+    non-emergency commands. The parser already records whether the phrase occurred; use
+    that signal deliberately. In push-to-talk mode, allow concise commands without the
+    phrase.
+  - Treat “stop”, “stop speaking”, “go quiet”, “cancel”, and localized equivalents as
+    global interruption commands. They must immediately cancel TTS and/or recognition as
+    appropriate and report the resulting state.
+  - Require confirmation for destructive/external commands, for example clear/reset,
+    print, download/export, or any future share action. A spoken “yes/no” confirmation or
+    an obvious visual confirmation is acceptable; cancelling must be easy.
+  - When a phrase is not understood, do not merely say “not recognised”. Display the
+    transcript, say what was heard, and offer two or three relevant example commands.
+  - Do not auto-restart recognition blindly. Restart only when the user has deliberately
+    enabled continuous mode, the page is visible, no error state exists, and the assistant
+    is not speaking.
+
+Multilingual command requirements:
+
+  - Extend pure command parsing in lib/voice.js instead of burying language rules in page
+    event handlers.
+  - Support core commands in English, Hindi, Marathi, and common Roman-script
+    Hindi/Marathi variants. At minimum cover: help, translate, read summary, read
+    strengths, open/close coach, language change, start/stop music, load example, reset,
+    stop speaking/listening, and time.
+  - Use the selected language to choose help text, command confirmations, error messages,
+    and TTS language. Preserve English job titles if that is the existing product rule, but
+    localize surrounding explanations.
+  - Include a compact “Try saying…” help sheet that changes with the selected language.
+  - Avoid brittle exact-string-only matching. Normalise punctuation, common transliteration
+    and filler words, then map utterances to a clear intent. When ambiguous, ask for
+    confirmation instead of executing a risky action.
+  - Add representative unit tests for each core action in all three languages and at least
+    one Roman-script Hindi/Marathi phrase. Add tests for wake-phrase requirement,
+    push-to-talk bypass, cancel/stop, ambiguity, and language-aware help.
+
+Speech output requirements:
+
+  - Provide a visible equivalent of every important spoken response: status, transcript,
+    toast, coach reply, or caption. A person must never miss essential information because
+    they cannot hear it.
+  - Pause command recognition while the app is speaking rather than merely ignoring its
+    echo. Resume only after the current speech session ends and only if the user’s selected
+    mode still allows it. Protect against stale onend callbacks restarting the wrong session.
+  - Add visible replay and Stop speaking controls. Make speech rate, voice choice where the
+    platform permits it, response language, and sound/music state easy to change.
+  - Keep TTS optional. It must not block keyboard interaction or essential form controls.
+  - Respect prefers-reduced-motion, provide strong focus states, and ensure all voice
+    controls are keyboard-operable with 44px-or-larger touch targets.
+  - Continue selecting a good system voice with graceful fallback. If an appropriate Hindi
+    or Marathi voice is unavailable, communicate the fallback truthfully rather than
+    implying native synthesis.
+
+B. AI CONNECTIONS THAT ARE TAILORED, CLEAR, AND SAFE
+
+Keep the existing provider-agnostic design. Do not replace it with a Z.ai-only application.
+Z.ai GLM should be a polished, first-class preset alongside the existing compatible
+providers, and all provider details must be verified against current official documentation
+before changing endpoints, model names, request formats, or authentication headers. Do not
+guess an API contract.
+
+Refactor provider configuration into a declarative registry or equivalent single source of
+truth. Each provider should describe only information needed by the UI and request layer,
+such as:
+
+  - stable id, display name, official setup/help URL, endpoint strategy, default model,
+    supported capabilities, expected browser-direct/CORS behaviour when known, and key hint;
+  - whether it can do structured translation reliably, ordinary coaching, or optional
+    external voice capability;
+  - friendly, safe configuration and error hints.
+
+Use this registry to avoid duplicated provider logic across lib/byok.js, the settings UI,
+translation, and coaching.
+
+Create a polished “AI Connections” experience:
+
+  - Provider cards or a clear provider picker with Z.ai GLM prominently available.
+  - One simple default choice for users who do not care about models, plus an advanced
+    model field that validates without exposing misleading choices.
+  - A connection test that makes one small, bounded, non-sensitive request and reports a
+    clear result without printing raw provider error bodies.
+  - A compact status that answers: Which connection is active? Which features use it? What
+    happens if it fails? Make “offline draft mode” a valid, dignified option.
+  - Connection diagnostics for missing key, invalid key, CORS restriction, network timeout,
+    quota/rate limit, malformed output, and unsupported capability. Preserve the user’s
+    current service draft through every error.
+  - An advanced custom endpoint only behind an explicit warning that the chosen provider
+    receives the sanitized prompt and the user’s key. Require HTTPS and strict URL
+    validation. Never allow an arbitrary user-supplied endpoint on the server.
+
+Key-security requirements:
+
+  - Make “Use for this session only” the default. Use sessionStorage or in-memory state for
+    this default.
+  - Offer “Remember on this device” only as an explicit opt-in, with a concise shared-device
+    / browser-storage warning. Do not silently move a session key into localStorage.
+  - If a legacy localStorage key exists, handle it thoughtfully: explain it once and let the
+    user keep it, move to session-only, or remove it. Never print the key in the UI.
+  - Mask all keys. Provide a one-click Remove key / Clear all local preferences action and
+    an obvious explanation of what it removes.
+  - Never log, serialize into error messages, send to analytics, or expose API keys through
+    NEXT_PUBLIC environment variables, client bundles, URLs, local files, exports, or
+    clipboard.
+  - Browser-direct BYOK may send a sanitized prompt and the supplied key to the selected
+    provider. Say this accurately. Do not promise that keys “never leave the browser.”
+  - Keep deployment/server keys server-only in environment variables. Retain a strict
+    server-side provider/endpoint allowlist; do not turn API routes into arbitrary proxies.
+  - Keep bounded timeouts, cancellation, friendly normalized errors, and a non-automatic
+    retry policy. Do not charge a user twice by silently retrying paid requests.
+
+Tailoring requirements:
+
+  - Let the user choose a sensible connection profile for translation and coaching without
+    forcing complicated per-feature setup. One provider/model should work for everything by
+    default; advanced users may choose different models only when capability metadata
+    supports it.
+  - Do not add external speech-to-text or TTS providers by default. If you add an optional
+    cloud speech adapter, it must be truly opt-in, clearly say what text/audio leaves the
+    device, use a safe server-side key path where appropriate, offer browser/offline
+    fallback, and never prevent typing.
+  - Validate structured translation output before rendering it. For invalid/malformed output,
+    re-screen it, explain the safe fallback, and use the deterministic local draft rather
+    than showing broken data.
+  - Update README.md and .env.example so every setup instruction exactly matches the shipped
+    provider behaviour and privacy language.
+
+C. HUMAN, EMOTIONALLY INTELLIGENT COACHING WITHOUT PRETENCE
+
+Keep the existing Mission Control character, but make its humanity come from context,
+choice, clarity, and respectful timing — not overuse of emojis, rank language, or generic
+cheerleading.
+
+Add an optional, local-only “How should we support you?” preference card. It must be
+skippable, clearly editable, and removable. Suggested preferences:
+
+  - preferred name (optional);
+  - preferred language;
+  - communication style: Calm and practical, Direct and concise, Warm and encouraging, or
+    Mission-inspired;
+  - optional transition goal (for example resume, interview, training, first civilian role);
+  - optional confidence check-in such as “I feel ready / unsure / overwhelmed”.
+
+Do not require personal details for translation. Do not persist the preference card outside
+the user’s browser without explicit consent. Clearly show which optional preferences will be
+included in an AI request and provide a “Clear personalisation” action.
+
+Replace assumptions such as automatically calling everyone “soldier” with an opt-in tone:
+
+  - Professional: respectful, concise, civilian-focused.
+  - Warm supportive: gentle, practical, validating without exaggeration.
+  - Mission-inspired: military metaphors only when the user chooses them.
+
+Make coaching prompt rules explicit and reusable in lib/prompts.js or a focused companion
+module:
+
+  - Acknowledge effort and uncertainty once, concretely, and only when appropriate.
+  - Ask one useful question at a time; do not interrogate the user.
+  - Ground praise in visible evidence (“You described leading a nine-person team”) rather
+    than generic admiration.
+  - Keep agency with the user: offer choices, drafts, and editable next steps.
+  - When Privacy Guard redacts something, explain calmly that the app hid details before
+    continuing and invite review. Do not create alarm.
+  - When a provider fails, say what happened in plain language, preserve work, and present
+    a next step. Do not blame the user.
+  - For signs of high distress, respond briefly and compassionately, avoid clinical advice,
+    encourage a trusted person, counsellor, or relevant local support, and return control to
+    the user. Do not diagnose, claim to be present, or make emergency promises.
+  - Never fabricate prior memory, a personal relationship, employer facts, job vacancies,
+    qualifications, or success likelihood.
+
+Create useful, low-pressure human micro-moments:
+
+  - After a privacy screen: “I hid a few details before continuing. Review the draft when
+    you are ready.”
+  - After a translation: recognise one concrete transferable strength and offer the smallest
+    next action, such as reviewing one resume bullet.
+  - After an error or offline fallback: affirm continuity (“Your draft is still here”) and
+    offer retry, type, or continue offline.
+  - After a completed action: offer a clear next step rather than a theatrical celebration.
+
+Improve the existing mascot responsibly:
+
+  - Its emotional state must map to understandable product events, not random animation.
+  - Keep emotion captions meaningful and accessible to screen readers.
+  - Reduced-motion or calm mode must simplify/disable nonessential animation.
+  - Add accessible actions such as Read this aloud, Stop speaking, Make this simpler,
+    Translate explanation, I need a moment, and Prepare a mentor handoff where they fit the
+    existing flow.
+  - A “Talk to a human mentor” route must be truthful: prepare an exportable, user-approved
+    briefing or explain how to contact a verified local support route. Do not imply live
+    chat staff if none exists.
+
+DESIGN AND ACCESSIBILITY BAR
+
+  - Keep the existing navy/saffron/green identity, but reduce visual competition on the
+    primary task path. Voice state must be clearer than decorative effects.
+  - Make typing feel equally first-class, never a fallback shame state.
+  - Use semantic controls, labels, focus management, clear error text, sufficient contrast,
+    and non-colour state cues. Essential work must be possible keyboard-only.
+  - Use proper dialogs for consent/settings: accessible title, focus trap, Escape behaviour,
+    focus restoration, and no mouse-only interactions.
+  - Use a respectful, plain-language tone suitable for older and low-literacy users.
+  - Test at 390px mobile and desktop. Do not introduce horizontal scrolling or tiny
+    touch targets.
+  - Keep motion additive and skippable. Respect prefers-reduced-motion throughout.
+
+IMPLEMENTATION PLAN
+
+1. Audit before editing.
+   Read the files named above, trace the complete voice / guard / provider / fallback flow,
+   and identify the smallest safe implementation stages. Check existing tests first.
+
+2. Build the voice foundation.
+   Isolate recognition and TTS lifecycle management, define the state model, preserve plain
+   typed input, then add multilingual command data and localized response text. Do not
+   duplicate speech lifecycle logic across page components.
+
+3. Build safe AI Connections.
+   Consolidate provider metadata, change key storage to session-first with explicit durable
+   opt-in, improve settings and diagnostics, and keep server-vs-browser boundaries precise.
+
+4. Add optional human tailoring.
+   Introduce local-only preferences, tone-aware coaching prompt construction, human
+   micro-moments, and accessible coach actions. Do not let personalization increase what is
+   transmitted without disclosure.
+
+5. Polish, harden, and document.
+   Review mobile/desktop UI, accessibility, privacy wording, error paths, README, and
+   .env.example. Keep scope focused; do not rewrite the whole app or remove its offline mode.
+
+QUALITY GATES AND ACCEPTANCE CRITERIA
+
+Implement and run appropriate checks before calling the work complete. At minimum:
+
+  - npm test passes, including new tests for:
+      * command parsing in English, Hindi, Marathi, and Roman-script variants;
+      * continuous-mode wake-phrase rule, push-to-talk rule, stop/cancel, ambiguity, and
+        destructive-action confirmation;
+      * voice mode transitions and recoverable error handling where pure logic is testable;
+      * privacy screening of dictated text before BYOK/server requests;
+      * provider registry/configuration, HTTPS custom endpoint validation, session-first
+        storage, durable-storage opt-in, legacy storage handling, key removal, and
+        safe/normalized provider errors;
+      * malformed provider output and offline fallback;
+      * tone/personalisation defaults and clear-all behaviour.
+  - npm run build succeeds.
+  - No raw key, raw transcript, raw audio, or redacted source appears in normal error/UI
+    diagnostics, logs, test fixtures outside the controlled privacy-test inputs, or exports.
+  - The essential path works with no API key and no microphone:
+      type -> privacy screen -> offline draft -> review/edit/export.
+  - Voice failure leaves typed text and the service draft intact.
+  - A user can stop listening and stop speech immediately.
+  - A user can edit/discard a transcript before translation.
+  - Every important spoken message has visible equivalent content.
+  - No API request starts before an explicit user action and microphone privacy acknowledgement.
+  - The build never makes inaccurate claims about verification, employment, privacy, browser
+    speech, available voices, external provider capability, or human support.
+
+FINAL RESPONSE FORMAT
+
+When the implementation is complete, provide:
+
+  1. A concise evidence-based audit and the major risks you found.
+  2. A grouped change log: voice, AI Connections, personalization/coaching, privacy/security,
+     accessibility, and documentation.
+  3. Exact files changed and why.
+  4. Tests/checks actually run and their results.
+  5. A short manual test script for English, Hindi, Marathi, typing-only, no-key/offline,
+     microphone denial, provider failure, and key removal.
+  6. Any remaining limitations stated honestly, especially browser-specific speech support,
+     actual provider CORS/capabilities, and pathways that still require a human/official
+     source.
+
+Definition of done:
+SecondMission still feels distinctive, but voice no longer feels like a demo trick, keys no
+longer feel risky or confusing, and the coach earns warmth through respect, transparency, and
+useful next steps.

@@ -1968,3 +1968,10 @@ body {
   .ctrl-btn.jarvis.on { animation: none !important; }
   .heard-pill, .cmd-toast { animation: none !important; }
 }
+
+/* settings divider between AI key and human voice sections */
+.bs-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #2a3c63 30%, #2a3c63 70%, transparent);
+  margin: 16px 0;
+}

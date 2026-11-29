@@ -13,7 +13,7 @@
 [![Voice EN·HI·MR](https://img.shields.io/badge/Voice-EN·हिंदी·मराठी-f5a623)](#-multilingual-voice)
 [![Pune Hacks 2026](https://img.shields.io/badge/Pune_Hacks_2026-PS_08_ Winner_Build-ff3d8b)](#-built-for)
 [![Live on Vercel](https://img.shields.io/badge/▲_LIVE-secondmission.vercel.app-black?logo=vercel)](https://secondmission.vercel.app)
-[![Tests](https://img.shields.io/badge/tests-52%2F52_passing-35d07f)](tests/unit.mjs)
+[![Tests](https://img.shields.io/badge/tests-56%2F56_passing-35d07f)](tests/unit.mjs)
 
 **PS 08 — Military · Veterans & Transition** · Nerds Room × PW IOI · Pune Hacks 2026
 
@@ -190,6 +190,21 @@ pulse + delayed arp) → off. Starts only on your click (autoplay-safe), stays q
 
 New modules: `lib/voice.js` (TTS engine + pure command grammar), `lib/vibe.js` (audio engine),
 `lib/exporters.js` (shared resume/briefing builders).
+
+### 🔊 Human voice (ElevenLabs) — optional, 2-minute setup
+
+Makes JARVIS and every spoken line sound like a real person (works for English, Hindi and Marathi).
+Same trust model as everything else: **your key lives only in your browser** and calls ElevenLabs
+directly — never through our server.
+
+**Manual setup:**
+1. **ElevenLabs dashboard** → click your profile icon (bottom-left) → **API Keys** → *Create API Key* → copy it (`sk_...`).
+2. *(Optional, recommended)* → **Voices** → pick a female voice you like — **Laura** (young, sunny) or **Sarah** (soft, warm) → copy its **Voice ID** (visible in the voice's settings/URL).
+3. **In the app** → Mission Control chatbot → **⚙** → *🔊 Human voice (ElevenLabs)* → paste the API key + Voice ID → **Save voice** → **Test voice** (you'll hear her instantly).
+4. Talk to JARVIS or press 🔊 anywhere — the human voice takes over automatically; the system voice stays as the silent fallback.
+
+**Free plan notes:** ~10,000 credits/month (≈8–16 minutes of speech with Turbo). Turbo v2.5 is
+multilingual, so Hindi/Marathi work with the same voice. Remove the key anytime from the same panel.
 
 ## 🏗 Architecture
 

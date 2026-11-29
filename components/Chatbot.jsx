@@ -5,7 +5,7 @@ import { buildChatPrompt, buildActionPrompt } from "@/lib/prompts";
 import { offlineChat, offlineAction } from "@/lib/offlineActions";
 import { readByok, saveByok, clearByok, testByok, byokChat, PROVIDERS } from "@/lib/byok";
 import { screenText } from "@/lib/guardrail";
-import { timeWish } from "@/lib/voice";
+import { timeWish, readEl, saveEl, clearEl, testEl, EL_MODELS, EL_VOICE_PRESETS } from "@/lib/voice";
 
 /* ============================================================
    12 EMOTIONS — one for every user move
@@ -251,6 +251,9 @@ export default function Chatbot({ profile }) {
   const [byok, setByok] = useState(null);
   const [draft, setDraft] = useState({ provider: "groq", key: "", model: "", baseUrl: "" });
   const [byokStatus, setByokStatus] = useState(null);
+  const [el, setEl] = useState(null);
+  const [elDraft, setElDraft] = useState({ key: "", voiceId: "FGY2WhTYpPnrIDTdsKH5", model: "eleven_turbo_v2_5" });
+  const [elStatus, setElStatus] = useState(null);
   const [lastServerMode, setLastServerMode] = useState(null);
 
   const bodyRef = useRef(null);
@@ -266,12 +269,19 @@ export default function Chatbot({ profile }) {
   const fab = useDrag("sm_bot_fab_pos");
   const panel = useDrag("sm_bot_panel_pos");
 
-  /* byok load + live refresh */
+  /* byok + human-voice config load + live refresh */
   useEffect(() => {
-    const load = () => setByok(readByok());
+    const load = () => {
+      setByok(readByok());
+      setEl(readEl());
+    };
     load();
     window.addEventListener("sm-byok-changed", load);
-    return () => window.removeEventListener("sm-byok-changed", load);
+    window.addEventListener("sm-el-changed", load);
+    return () => {
+      window.removeEventListener("sm-byok-changed", load);
+      window.removeEventListener("sm-el-changed", load);
+    };
   }, []);
 
   /* history ref for prompt building */
@@ -477,8 +487,32 @@ export default function Chatbot({ profile }) {
     const cur = readByok();
     setDraft(cur ? { ...cur } : { provider: "groq", key: "", model: "", baseUrl: "" });
     setByokStatus(null);
+    const e = readEl();
+    setElDraft(e ? { ...e } : { key: "", voiceId: "FGY2WhTYpPnrIDTdsKH5", model: "eleven_turbo_v2_5" });
+    setElStatus(null);
     setSettingsOpen(true);
     setEmotionTemp("happy", 1200);
+  }
+  async function saveElCfg() {
+    if (!String(elDraft.key || "").trim() || !String(elDraft.voiceId || "").trim()) {
+      setElStatus({ ok: false, msg: "API key and Voice ID are both required." });
+      return;
+    }
+    saveEl({ ...elDraft });
+    setEl(readEl());
+    setElStatus({ ok: true, msg: "Saved in your browser only. Test it below 👇" });
+  }
+  async function doTestEl() {
+    setElStatus({ ok: null, msg: "Generating human voice…" });
+    const r = await testEl(elDraft);
+    setElStatus(r);
+    if (r.ok) setEmotionTemp("celebrating", 2200);
+    else setEmotionTemp("concerned", 2000);
+  }
+  function doClearEl() {
+    clearEl();
+    setEl(null);
+    setElStatus({ ok: true, msg: "Human voice removed — system voice takes over." });
   }
   async function saveSettings() {
     if (!String(draft.key).trim()) {
@@ -506,13 +540,10 @@ export default function Chatbot({ profile }) {
     setByokStatus({ ok: true, msg: "Key removed from this browser." });
   }
 
-  const statusLabel = byok?.key
-    ? "Your key · " + (PROVIDERS.find((p) => p.id === byok.provider)?.label.split(" (")[0] || byok.provider)
-    : lastServerMode === "ai"
-    ? "Server AI"
-    : lastServerMode === "offline"
-    ? "Offline mode"
-    : "Ready";
+  const voiceLabel = el?.key ? "Human voice" : "System voice";
+  const statusLabel =
+    (byok?.key ? "Your key · " + (PROVIDERS.find((p) => p.id === byok.provider)?.label.split(" (")[0] || byok.provider) + " · " : "") +
+    voiceLabel;
 
   const caption = EMOTIONS[emotion] || EMOTIONS.idle;
 
@@ -589,6 +620,39 @@ export default function Chatbot({ profile }) {
                 <button className="bs-btn" onClick={doTest}>Test</button>
                 <button className="bs-btn danger" onClick={doClear}>Remove</button>
               </div>
+
+              <div className="bs-divider" />
+
+              <div className="bs-title">🔊 Human voice — ElevenLabs (optional)</div>
+              <p className="bs-note">
+                Makes JARVIS and every spoken line sound like a real person. Your key stays{" "}
+                <b>only in this browser</b> and calls ElevenLabs directly — never through our server.
+                Free tier: ~10,000 credits/month. Voice works for English, Hindi and Marathi.
+              </p>
+              <label className="bs-label">API key (xi-api-key)</label>
+              <input className="bs-input" type="password" placeholder="sk_..." value={elDraft.key} onChange={(e) => setElDraft((d) => ({ ...d, key: e.target.value }))} />
+              <label className="bs-label">Voice — preset or paste any Voice ID</label>
+              <div className="bs-row" style={{ marginBottom: 6 }}>
+                {EL_VOICE_PRESETS.map((v) => (
+                  <button key={v.id} className={"qa" + (elDraft.voiceId === v.id ? " on" : "")} onClick={() => setElDraft((d) => ({ ...d, voiceId: v.id }))}>
+                    {v.label.split(" — ")[0]}
+                  </button>
+                ))}
+              </div>
+              <input className="bs-input" value={elDraft.voiceId} onChange={(e) => setElDraft((d) => ({ ...d, voiceId: e.target.value }))} placeholder="Voice ID (e.g. FGY2WhTYpPnrIDTdsKH5 = Laura)" />
+              <label className="bs-label">Model</label>
+              <select className="bs-input" value={elDraft.model} onChange={(e) => setElDraft((d) => ({ ...d, model: e.target.value }))}>
+                {EL_MODELS.map((m) => (
+                  <option key={m.id} value={m.id}>{m.label}</option>
+                ))}
+              </select>
+              {elStatus && <div className={"bs-status " + (elStatus.ok === true ? "ok" : elStatus.ok === false ? "bad" : "")}>{elStatus.msg}</div>}
+              <div className="bs-row">
+                <button className="bs-btn primary" onClick={saveElCfg}>Save voice</button>
+                <button className="bs-btn" onClick={doTestEl}>Test voice</button>
+                <button className="bs-btn danger" onClick={doClearEl}>Remove</button>
+              </div>
+
               <button className="bs-back" onClick={() => setSettingsOpen(false)}>← Back to chat</button>
             </div>
           ) : (
