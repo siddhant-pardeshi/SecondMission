@@ -11,3 +11,10 @@ out/
 .mimosa/
 
 .vercel
+
+# user-owned task artifacts and local caches — never publish
+ZAI_*.txt
+SECOND_MISSION_LEGENDARY_SUPER_PROMPT.txt
+tmp/
+docs/pitch/.DS_Store
+.DS_Store

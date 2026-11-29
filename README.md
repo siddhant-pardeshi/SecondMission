@@ -11,15 +11,30 @@
 [![Provider-Agnostic AI](https://img.shields.io/badge/AI-Provider--Agnostic-8b5cf6)](#-the-ai-core)
 [![Privacy Guard](https://img.shields.io/badge/🛡_Privacy_Guard-Built--In-35d07f)](#-privacy-guard--the-boss-feature)
 [![Voice EN·HI·MR](https://img.shields.io/badge/Voice-EN·हिंदी·मराठी-f5a623)](#-multilingual-voice)
-[![Pune Hacks 2026](https://img.shields.io/badge/Pune_Hacks_2026-PS_08_ Winner_Build-ff3d8b)](#-built-for)
+[![Pune Hacks 2026](https://img.shields.io/badge/Pune_Hacks_2026-PS_08_ Winner_Build-ff3d8b)](#-built-live-at-pune-hacks-2026)
 [![Live on Vercel](https://img.shields.io/badge/▲_LIVE-secondmission.vercel.app-black?logo=vercel)](https://secondmission.vercel.app)
-[![Tests](https://img.shields.io/badge/tests-56%2F56_passing-35d07f)](tests/unit.mjs)
+[![Tests](https://img.shields.io/badge/tests-70%2F70_passing-35d07f)](tests/unit.mjs)
 
 **PS 08 — Military · Veterans & Transition** · Nerds Room × PW IOI · Pune Hacks 2026
 
 * speak or type a veteran's service record → get a civilian career, out the other side.
 
 </div>
+
+---
+
+## 🧭 Quick Links — judge navigation
+
+| What | Where |
+|---|---|
+| ▶ **Live demo** | [secondmission.vercel.app](https://secondmission.vercel.app) |
+| 💻 Source code | [app/page.jsx](app/page.jsx) · [components/](components/Chatbot.jsx) · [lib/](lib/guardrail.js) |
+| 🎥 Video walkthrough (3:23, narrated) | [docs/walkthrough.mp4](docs/walkthrough.mp4) |
+| 📊 **Final pitch deck** | [PDF](docs/pitch/SecondMission_Pune_Hacks_Final.pdf) · [editable PPTX](docs/pitch/SecondMission_Pune_Hacks_Final.pptx) · [preview](docs/pitch/SecondMission_Pune_Hacks_Final_preview.png) |
+| 🛡 Privacy Guard + 12-point test matrix | [lib/guardrail.js](lib/guardrail.js) · [docs/PRIVACY_REGRESSION.md](docs/PRIVACY_REGRESSION.md) |
+| 🧪 Automated tests (70/70) | [tests/unit.mjs](tests/unit.mjs) · `npm test` |
+| 🔌 AI APIs (hardened) | [translate](app/api/translate/route.js) · [coach](app/api/ai/route.js) |
+| ⚙ Setup & providers | [package.json](package.json) · [.env.example](.env.example) · [lib/byok.js](lib/byok.js) · [lib/llm.js](lib/llm.js) |
 
 ---
 
