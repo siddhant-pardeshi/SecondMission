@@ -38,6 +38,20 @@ Prefer YouTube-style player? <a href="docs/walkthrough.mp4">Direct link →</a><
 ---
 
 <div align="center">
+
+## 📽 PITCH DECK — the entire build, one view
+
+<a href="docs/pitch/SecondMission_Pitch_Deck.pdf"><img src="docs/pitch/deck-preview.png" alt="SecondMission pitch deck — the entire build in one view" width="78%" /></a>
+
+<sub><b>👆 14 slides · cinematic dark theme · real screen captures · speaker notes on every slide.</b><br/>
+Problem → solution → the core six features → the AI suite → live demo → Privacy Guard deep-dive → architecture → the official rubric, answered → roadmap.<br/>
+<b><a href="docs/pitch/SecondMission_Pitch_Deck.pdf">Read the deck as PDF →</a></b> &nbsp;·&nbsp; <b><a href="docs/pitch/SecondMission_Pitch_Deck.pptx">Download the editable PowerPoint →</a></b></sub>
+
+</div>
+
+---
+
+<div align="center">
 <img src="assets/event-banner-animated.gif" alt="Pune Hacks 2026 — animated event banner (breathing zoom + light sweeps)" width="62%" />
 <br/><sub><b>The arena, in motion.</b> Cinematically animated from the official artwork — seamless breathing zoom, light sweeps.</sub>
 <br/>
