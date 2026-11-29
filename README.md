@@ -61,6 +61,41 @@ Problem → solution → the core six features → the AI suite → live demo �
 
 ---
 
+<div align="center">
+
+## ⚡ Built Live at Pune Hacks 2026
+
+*A room full of builders. One question worth taking seriously: how do we make years of service legible to the civilian world?*
+
+<a href="assets/pune-hacks-2026/pune-hacks-in-motion.mp4"><img src="assets/pune-hacks-2026/pune-hacks-in-motion.gif" alt="A few seconds of the Pune Hacks room — builders at their laptops and the event display on screen" width="72%" /></a>
+
+<sub><b>A few seconds from the room where SecondMission took shape.</b> Click the frame to watch the original clip.</sub>
+
+<br/>
+
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <img src="assets/pune-hacks-2026/pune-hacks-room.jpeg" alt="Pune Hacks event display showing the schedule, on the room screen" width="100%" />
+      <sub>The event display in the room.</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="assets/pune-hacks-2026/pune-hacks-team-01.jpeg" alt="Builders working at the hackathon, sharing a light moment" width="100%" />
+      <sub>Building during the event.</sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="assets/pune-hacks-2026/pune-hacks-team-02.jpeg" alt="A team moment during the Pune Hacks build" width="100%" />
+      <sub>A team moment mid-build.</sub>
+    </td>
+  </tr>
+</table>
+
+**The demo is the artifact. The real mission is helping service experience become opportunity.**
+
+</div>
+
+---
+
 ## 🎬 What is SecondMission?
 
 > A Havildar with **14 years** of experience running depot inventory, coordinating convoys and
@@ -365,7 +400,15 @@ secondmission/
 │   └── PRIVACY_REGRESSION.md  # the 12-point privacy test matrix
 └── assets/
     ├── banner.svg             # animated repo banner
-    └── event-banner.avif      # official Pune Hacks 2026 banner
+    ├── commands.svg           # animated voice-command cheat sheet
+    ├── event-banner.avif      # official Pune Hacks 2026 banner
+    ├── walkthrough-teaser.gif # blinking-CTA teaser for docs/walkthrough.mp4
+    └── pune-hacks-2026/       # 📸 built-live proof: room, team, in-motion clip
+        ├── pune-hacks-in-motion.mp4
+        ├── pune-hacks-in-motion.gif
+        ├── pune-hacks-room.jpeg
+        ├── pune-hacks-team-01.jpeg
+        └── pune-hacks-team-02.jpeg
 ```
 
 ## 🗺 Roadmap
