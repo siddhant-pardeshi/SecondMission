@@ -1,24 +1,54 @@
 <div align="center">
 
-# SecondMission
+<img src="assets/banner.svg" alt="SecondMission — animated banner" width="100%" />
 
-**A privacy-conscious prototype that helps veterans turn high-level service experience into editable civilian-career drafts.**
+# 🎖️ SECONDMISSION
 
-It does not decide anything for you. It drafts, you review.
+### *Your service skills, translated.*
 
-[Live prototype](https://secondmission.vercel.app) · [Final deck (PDF)](docs/pitch/SecondMission_Pune_Hacks_Final.pdf) · [Walkthrough video](docs/walkthrough.mp4) · [Source](https://github.com/siddhant-pardeshi/SecondMission)
+[![Next.js 14](https://img.shields.io/badge/Next.js-14-black?logo=next.js&logoColor=white)](https://nextjs.org)
+[![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![Privacy screen](https://img.shields.io/badge/🛡_First_pass_screen-Visible_in_UI-35d07f)](#privacy-and-data-flow-boundary)
+[![Voice EN·HI·MR](https://img.shields.io/badge/Voice-EN·हिंदी·मराठी-f5a623)](#-voice-commands-cheat-sheet)
+[![Live on Vercel](https://img.shields.io/badge/▲_LIVE-secondmission.vercel.app-black?logo=vercel)](https://secondmission.vercel.app)
 
-<img src="docs/pitch/deck-preview.png" alt="SecondMission final deck, slide 3: the safe user journey" width="72%" />
+**PS 08 — Military · Veterans & Transition** · Nerds Room × PW IOI · Pune Hacks 2026
 
-*Pune Hacks 2026 · PS 08 (Military · Veterans & Transition) · Nerds Room × PW IOI*
+*A privacy-conscious prototype that helps veterans turn high-level service experience into editable civilian-career drafts. It drafts, you review.*
 
+[Final deck (PDF)](docs/pitch/SecondMission_Pune_Hacks_Final.pdf) · [Editable PPTX](docs/pitch/SecondMission_Pune_Hacks_Final.pptx) · [Walkthrough video](docs/walkthrough.mp4) · [Source](https://github.com/siddhant-pardeshi/SecondMission)
+
+</div>
+
+---
+
+<div align="center">
+
+## ▶️ WATCH THE WALKTHROUGH — 3:23, the whole journey on camera
+
+<a href="docs/walkthrough.mp4"><img src="assets/walkthrough-teaser.gif" alt="SecondMission walkthrough teaser — click to watch the full narrated tour" width="52%" /></a>
+
+<sub><b>👆 Tap the teaser — the full narrated tour plays right here on GitHub.</b><br/>
+Safe intake → screening status → editable draft → Skill Passport → pathways → Human Handoff.<br/>
+<i>Recorded before the final responsible-design pass — the live prototype is the source of truth where they differ.</i></sub>
+
+</div>
+
+---
+
+<div align="center">
+<img src="assets/event-banner-animated.gif" alt="Pune Hacks 2026 — animated event banner" width="62%" />
+<br/><sub><b>The arena.</b> Cinematically animated from the official event artwork.</sub>
+<br/>
+<img src="assets/event-banner.avif" alt="Pune Hacks 2026 — official event banner" width="46%" />
+<br/><sub><i>Official static banner · Pune Hacks 2026 · 29 November · PW IOI Pune · ₹10L+ prize pool · 8 impact-driven problem statements. SecondMission took PS 08.</i></sub>
 </div>
 
 ---
 
 ## The honest one-liner
 
-A resume draft tool with a privacy boundary: it warns against sensitive input, reduces obvious sensitive patterns with a first-pass screen, and always hands the draft back to you for review. **The screen cannot guarantee safety, and the tool is not an eligibility decision or a replacement for a career counsellor.**
+A resume-draft tool with a privacy boundary: it warns against sensitive input, reduces obvious sensitive patterns with a first-pass screen, and always hands the draft back to you for review. **The screen cannot guarantee safety, and the tool is not an eligibility decision or a replacement for a career counsellor.**
 
 ## Judge walkthrough (60 seconds, safe data only)
 
@@ -66,12 +96,39 @@ human voice (optional) ──────────→  /api/tts only; the Ele
 
 Demo data in this repo is fictional or high-level. The safety-demo example is labelled fictional in its own button text.
 
+## 🎙 Voice commands cheat sheet
+
+<div align="center">
+<img src="assets/commands.svg" alt="Voice command cheat sheet — English, Hindi and Hinglish commands" width="76%" />
+<br/><sub>Optional JARVIS-style control: one microphone at a time, "help" lists everything, stop-speaking always wins. Voice input uses your browser's speech service; typing stays the privacy-default.</sub>
+</div>
+
+## Deck
+
+<div align="center">
+<a href="docs/pitch/SecondMission_Pune_Hacks_Final.pdf"><img src="docs/pitch/deck-preview.png" alt="SecondMission final deck, slide 3: the safe user journey" width="72%" /></a>
+<br/><sub><b>Final deck, 9 slides</b> — every slide render-checked. <a href="docs/pitch/SecondMission_Pune_Hacks_Final.pdf"><b>PDF</b></a> · <a href="docs/pitch/SecondMission_Pune_Hacks_Final.pptx"><b>PPTX</b></a></sub>
+</div>
+
+## 📸 Built live at the event
+
+<div align="center">
+
+| | |
+|---|---|
+| <img src="assets/pune-hacks-2026/pune-hacks-room.jpeg" alt="The Pune Hacks build room" width="100%" /> | <img src="assets/pune-hacks-2026/pune-hacks-team-01.jpeg" alt="Team at work during the build" width="100%" /> |
+| <img src="assets/pune-hacks-2026/pune-hacks-team-02.jpeg" alt="Team SecondMission on submission day" width="100%" /> | <img src="assets/pune-hacks-2026/pune-hacks-in-motion.gif" alt="Build day in motion" width="100%" /> |
+
+<sub>Hadapsar, Pune · 29 November 2026 · six hours, one safe-by-design prototype.</sub>
+
+</div>
+
 ## Run and verify
 
 ```bash
 git clone https://github.com/siddhant-pardeshi/SecondMission.git
 cd SecondMission && npm install
-npm test          # 117/117 passing in the final checkout (command is the source of truth, not a badge)
+npm test          # 117/117 passing in the final checkout (the command is the source of truth, not a badge)
 npm run build     # production build; /api/tts is registered as a server-only route
 npm run dev       # http://localhost:3000
 ```
@@ -107,12 +164,6 @@ No impact is claimed yet. The planned, consent-based evaluation:
 2. Measures: drafts completed; user-rated clarity of the wording; counsellor review time per draft versus a plain resume.
 3. Interviews and placements reported only where consent and appropriate follow-up exist.
 4. Scale moves: verified opportunity feeds with last-checked dates, native-speaker localization review, a published data-handling and escalation page.
-
-## Deck and media
-
-- [Final deck, 9 slides (PDF)](docs/pitch/SecondMission_Pune_Hacks_Final.pdf) · [editable PPTX](docs/pitch/SecondMission_Pune_Hacks_Final.pptx) — every slide visually QA'd from the rendered export.
-- [Walkthrough video (3:23)](docs/walkthrough.mp4) — recorded before the final responsible-design pass; the current UI is the source of truth where they differ.
-- [`assets/pune-hacks-2026/`](assets/pune-hacks-2026) — build-room photos from the event.
 
 ## Credits and context
 

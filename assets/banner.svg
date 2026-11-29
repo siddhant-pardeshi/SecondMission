@@ -97,7 +97,7 @@
   </g>
 
   <text class="sub" x="92" y="352" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="23" fill="#e8eefc" font-weight="600">THE CIVILIAN TRANSITION COMMAND CENTER</text>
-  <text class="sub" x="92" y="384" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="16.5" fill="#93a3c4">Voice-first (EN · हिंदी · मराठी) — screened on-device → translated into verified civilian evidence.</text>
+  <text class="sub" x="92" y="384" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="16.5" fill="#93a3c4">Voice-first (EN · हिंदी · मराठी) — high-level input in, screened draft out. Review before sharing.</text>
 
   <!-- translation trace motif: theme → recruiter language -->
   <g font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="14" fill="#93a3c4">
@@ -115,11 +115,11 @@
 
   <!-- cycling feature line -->
   <g font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="20" font-weight="700">
-    <text class="feat f1" x="92" y="536" fill="#ffc35c">🛡 PRIVACY GUARD — REDACTS CLASSIFIED DETAILS BEFORE AI</text>
+    <text class="feat f1" x="92" y="536" fill="#ffc35c">🛡 PRIVACY GUARD — FIRST-PASS SCREEN ON SENSITIVE DETAILS</text>
     <text class="feat f2" x="92" y="536" fill="#ffc35c">🎖 SKILL PASSPORT — A PRINTABLE CIVILIAN CREDENTIAL</text>
     <text class="feat f3" x="92" y="536" fill="#ffc35c">📊 STRENGTH CONSTELLATION — 6 DOMAINS, EXPLAINABLE</text>
-    <text class="feat f4" x="92" y="536" fill="#ffc35c">✅ OPPORTUNITY LANES — SAMPLE DATA, HONESTLY LABELLED</text>
-    <text class="feat f5" x="92" y="536" fill="#ffc35c">⚡ OFFLINE-PROOF — THE MISSION NEVER DIES</text>
+    <text class="feat f4" x="92" y="536" fill="#ffc35c">✅ EXAMPLE PATHWAYS — SAMPLE DATA, OFFICIAL-SOURCE LINKS</text>
+    <text class="feat f5" x="92" y="536" fill="#ffc35c">⚡ DEMO-SAFE MODE — WORKS WITHOUT ANY KEY</text>
   </g>
 
   <!-- radar mini (right) -->
@@ -157,7 +157,7 @@
     </g>
     <g class="pill p4">
       <rect x="840" y="562" rx="18" width="230" height="38" fill="rgba(139,92,246,0.12)" stroke="#8b5cf6"/>
-      <text x="955" y="587" text-anchor="middle" fill="#c4b5fd"><tspan class="badge-dot">● </tspan>PS 08 WINNER BUILD</text>
+      <text x="955" y="587" text-anchor="middle" fill="#c4b5fd"><tspan class="badge-dot">● </tspan>PS 08 · RESPONSIBLE DESIGN</text>
     </g>
   </g>
 </svg>
