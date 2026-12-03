@@ -34,6 +34,7 @@
 | I want to… | One click |
 |---|---|
 | **Try it now** | [🌐 Live prototype](https://secondmission.vercel.app) — safe input → review the warning → edit the draft |
+| **Read the report** | [📑 Project report](docs/REPORT.md) — abstract → architecture → privacy → tests → honest limits |
 | **Listen to the anthem** | [🎵 Play it in the app](https://secondmission.vercel.app/anthem) — 60-second original song, one click, synced lyrics · [lyrics](docs/anthem/LYRICS.md) |
 | **Watch** | [▶️ 3:23 walkthrough](docs/walkthrough.mp4) · [teaser GIF](assets/walkthrough-teaser.gif) · [anthem video](public/anthem/anthem-vertical.mp4) |
 | **Present** | [📄 Final deck, PDF (9 slides)](docs/pitch/SecondMission_Pune_Hacks_Final.pdf) · [✏️ editable PPTX](docs/pitch/SecondMission_Pune_Hacks_Final.pptx) · [slide preview](#deck) |
@@ -46,7 +47,7 @@
 
 <div align="center">
 
-**Jump to:** [⚡ one-click access](#start) · [🎵 the anthem](#anthem) · [▶️ walkthrough](#watch) · [✅ what's genuinely implemented](#implemented) · [🛡 privacy &amp; data flow](#privacy) · [🎙 voice commands](#voice) · [📄 deck](#deck) · [📸 built at the event](#built-live) · [⚙️ run &amp; verify](#verify) · [🏛 architecture](#architecture) · [🗺 roadmap](#roadmap)
+**Jump to:** [⚡ one-click access](#start) · [📑 project report](docs/REPORT.md) · [🎵 the anthem](#anthem) · [▶️ walkthrough](#watch) · [✅ what's genuinely implemented](#implemented) · [🛡 privacy &amp; data flow](#privacy) · [🎙 voice commands](#voice) · [📄 deck](#deck) · [📸 built at the event](#built-live) · [⚙️ run &amp; verify](#verify) · [🏛 architecture](#architecture) · [🗺 roadmap](#roadmap)
 
 </div>
 
