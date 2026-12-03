@@ -1,0 +1,18 @@
+# Line-ending policy: the repository always stores LF and checks out LF on
+# every OS, so commits from Windows and Unix produce identical blobs and no
+# "LF will be replaced by CRLF" churn.
+* text=auto eol=lf
+
+# Media and documents are binary — never normalise them.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.avif binary
+*.gif  binary
+*.ico  binary
+*.mp4  binary
+*.mp3  binary
+*.pdf  binary
+*.pptx binary
+*.woff  binary
+*.woff2 binary
