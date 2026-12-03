@@ -78,7 +78,7 @@
 
 In the app, press **▶ ANTHEM** in the top bar — or say **“play the anthem”** to JARVIS.
 
-✍️ **Written, composed, animated and built by [Siddhant Pardeshi](https://github.com/siddhant-pardeshi).** 124 BPM · 0:59 · 37 lines · every instrument synthesised in code, every voice synthetic (text-to-speech).
+✍️ **Written, composed, animated and built by [Siddhant Pardeshi](https://github.com/siddhant-pardeshi).** 124 BPM · 0:59 · 30 lines · every instrument synthesised in code, every voice synthetic (text-to-speech).
 
 📄 [Lyrics](docs/anthem/LYRICS.md) · [full transcript with on-screen and sound descriptions](docs/anthem/TRANSCRIPT.md) · captions [WebVTT](public/anthem/anthem.vtt) / [SRT](public/anthem/anthem.srt) · [storyboard](docs/anthem/STORYBOARD.md) · [asset manifest](docs/anthem/MANIFEST.md) · [how it is made](scripts/anthem/README.md)
 
@@ -99,9 +99,9 @@ In the app, press **▶ ANTHEM** in the top bar — or say **“play the anthem�
 | 0:07 | Privacy Guard | On-device screening before anything is translated | “Privacy Guard — your story's screened” |
 | 0:13 | Voice | JARVIS voice control and spoken intake in three languages | “JARVIS speaks English, Hindi, Marathi” · “मैं सुन रही हूँ — I'm listening” |
 | 0:19 | Chorus | The translation: story → skills → résumé → roles | “SecondMission!” — “Skills to careers!” |
-| 0:27 | Your toolkit | Skill Passport · Translation Trace · Readiness Compass · recruiter-ready evidence | “Skill Passport — all your strengths, one page” |
-| 0:34 | Opportunity War Room | Example pathways to verify · 30/60/90 plan · Human Handoff | “pathways to verify — labelled and plain” |
-| 0:42 | Mission Control | Application kit · skill-gap plan · ATS support · mock interview · your own key · offline | “your own key, your own choice, works offline” |
+| 0:27 | Your toolkit | Skill Passport · Translation Trace · Readiness Compass · recruiter-ready evidence | “Skill Passport — all your strengths” |
+| 0:34 | Opportunity War Room | Example pathways to verify · 30/60/90 plan · Human Handoff | “pathways to verify” · “30 · 60 · 90” · “War Room — honest lanes” |
+| 0:42 | Mission Control | Application kit · skill-gap plan · ATS support · mock interview · your own key · offline | “your own key, your own choice — offline” · “Siddhant Pardeshi — you stay in control” |
 | 0:52 | Finale | The sign-off | “SecondMission — this one's for you” · “Built by Siddhant Pardeshi” |
 
 ---
@@ -161,7 +161,7 @@ Everything above works without any API key, network provider, or account.
 | Example pathways | Shipped as sample data. Three lanes point at real public programs (DGR, Railway RRB ESM quota, NSDC RPL), each with an official-source link to verify. Matching shows qualitative signals, not percentages. |
 | Optional AI paths | Shipped. Bring-your-own key (browser-direct) or server key; the optional ElevenLabs human voice runs through a server-side proxy so the key never reaches the browser. |
 | Guide, tour, voice commands, sound cues | Shipped, all optional and off by default where they could distract. |
-| Original anthem + in-app player | Shipped. A 60-second original song and animation with burned-in captions, played from a one-click player with a synced lyric sheet, a shareable `/anthem` page, and “play the anthem” by voice. Nothing autoplays; reduced-motion gets audio with a still poster. The singing is synthetic and roughly in tune (median pitch error 0.42 semitones) — see [how it is made](scripts/anthem/README.md). |
+| Original anthem + in-app player | Shipped. A 60-second original song and animation with burned-in captions, played from a one-click player with a synced lyric sheet, a shareable `/anthem` page, and “play the anthem” by voice. Nothing autoplays; reduced-motion gets audio with a still poster. The singing is synthetic and roughly in tune (median pitch error 0.34 semitones) — see [how it is made](scripts/anthem/README.md). |
 
 **Not implemented / not claimed:** live verified opportunity feeds, verified placement outcomes, native-speaker-validated translations, eligibility decisions, or any partnership or endorsement.
 

@@ -11,9 +11,9 @@ Every number below is measured from the committed files when this page is genera
 | [`anthem/anthem-og.jpg`](../../public/anthem/anthem-og.jpg) | Social preview card for links to /anthem | 1200×630 | — | 78 KB (77,622 B) | Open Graph and Twitter cards |
 | [`anthem/anthem.mp3`](../../public/anthem/anthem.mp3) | The song — full mix (vocals and instruments) | — | 60.0 s | 1.44 MB (1,440,749 B) | Download · audio fallback |
 | [`anthem/anthem-instrumental.mp3`](../../public/anthem/anthem-instrumental.mp3) | Instrumental only, for reuse | — | 60.0 s | 1.44 MB (1,440,749 B) | Download |
-| [`anthem/anthem.vtt`](../../public/anthem/anthem.vtt) | Sidecar captions, WebVTT | — | — | 3 KB (2,863 B) | Players and the audio fallback |
-| [`anthem/anthem.srt`](../../public/anthem/anthem.srt) | Sidecar captions, SubRip | — | — | 3 KB (2,801 B) | Uploads to video platforms |
-| [`anthem/cues.json`](../../public/anthem/cues.json) | Timing data: 37 lines and 9 sections | — | — | 8 KB (8,495 B) | Player, captions, renderer, tests |
+| [`anthem/anthem.vtt`](../../public/anthem/anthem.vtt) | Sidecar captions, WebVTT | — | — | 2 KB (2,235 B) | Players and the audio fallback |
+| [`anthem/anthem.srt`](../../public/anthem/anthem.srt) | Sidecar captions, SubRip | — | — | 2 KB (2,152 B) | Uploads to video platforms |
+| [`anthem/cues.json`](../../public/anthem/cues.json) | Timing data: 30 lines and 9 sections | — | — | 7 KB (7,042 B) | Player, captions, renderer, tests |
 
 ## Technical detail
 
@@ -27,7 +27,7 @@ Every number below is measured from the committed files when this page is genera
 | `anthem/anthem.mp3` | — | mp3 | — |
 | `anthem/anthem-instrumental.mp3` | — | mp3 | — |
 
-The master is H.264 High profile, level 4.1, yuv420p, 30 fps, with AAC 160 kb/s at 48 kHz and the index at the front (`+faststart`), so playback starts before the whole file has downloaded. The mix is normalised to -15.2 LUFS integrated with a -0.7 dBTP true-peak ceiling (measured by the audio pipeline and stored in `cues.json`), so it stays intelligible on phone speakers. All files together are 15.17 MB — small enough for a normal git repository, so Git LFS is not used.
+The master is H.264 High profile, level 4.1, yuv420p, 30 fps, with AAC 160 kb/s at 48 kHz and the index at the front (`+faststart`), so playback starts before the whole file has downloaded. The mix is normalised to -15.1 LUFS integrated with a -0.7 dBTP true-peak ceiling (measured by the audio pipeline and stored in `cues.json`), so it stays intelligible on phone speakers. All files together are 15.16 MB — small enough for a normal git repository, so Git LFS is not used.
 
 ## Alt text
 

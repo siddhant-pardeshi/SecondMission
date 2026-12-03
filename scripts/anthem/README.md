@@ -27,11 +27,10 @@ features, on-screen and sound descriptions, alt text).
 
 ```bash
 # 1 · audio  — Python 3.11, numpy, edge-tts; ffmpeg on PATH with the rubberband filter
-python -m venv .venv-anthem && .venv-anthem/Scripts/activate        # Windows (bin/activate elsewhere)
-pip install numpy edge-tts
-python scripts/anthem/render_audio.py
+py -3.11 -m venv .venv && .venv/Scripts/python.exe -m pip install numpy edge-tts
+.venv/Scripts/python.exe scripts/anthem/render_audio.py
 #    → public/anthem/anthem.mp3, anthem-instrumental.mp3, cues.json
-#    The first run fetches 37 spoken lines from the text-to-speech service and
+#    The first run fetches the spoken lines from the text-to-speech service and
 #    caches them in tmp/anthem-cache/ (git-ignored); later runs are offline.
 
 # 2 · cue sheet → app
@@ -56,6 +55,17 @@ npm test && npm run build
 
 Change a lyric line and everything follows: the sung audio, the cue sheet, the
 captions, the lyric sheet, the transcript, the storyboard and the player.
+
+## The pacing rule (why the 2026-12 lyric was re-flowed)
+
+A syllable that gets less than ~0.4 beats (~194 ms at 124 BPM) has to be
+time-compressed past legibility, and the first build packed 4.1–6.2 syllables
+per second into every bar — the render came out as fast, unintelligible
+chatter. The lyric now keeps 30 lines at a comfortable 2–3 syllables per
+second: `song.validate()` refuses any syllable below 0.4 beats, and
+`vocal.py` refuses any line whose natural spoken length cannot fit its slot
+even at the TTS engine's maximum +30 % rate. Both guards raise loudly instead
+of rendering mush — do not weaken them.
 
 ## How the singing is made
 
@@ -82,14 +92,14 @@ are three voices stacked.
 | Length | 59.96 s (30 bars at 124 BPM, plus ring-out) |
 | Hook | first sung note at 0:00 |
 | Creator named | 0:02 (spoken tag), 0:25 (chorus), 0:50 (bridge), 0:56 (end card) |
-| Master loudness | −15.2 LUFS integrated, −0.7 dBTP true peak |
-| Vocal tuning | 164 syllables verified · median pitch error **0.42 semitones** · **57 % within half a step** |
-| Vertical master | 1080×1920, 30 fps, H.264 + AAC, 9.1 MB |
+| Master loudness | −15.1 LUFS integrated, −0.7 dBTP true peak |
+| Vocal tuning | 224 syllables verified · median pitch error **0.34 semitones** · **59 % within half a step** |
+| Vertical master | 1080×1920, 30 fps, H.264 + AAC, 8.6 MB |
 
 ## Known limits, stated plainly
 
 - **The singing is roughly in tune, not precisely in tune.** With a median
-  pitch error of 0.42 semitones, a trained ear will hear notes sitting beside
+  pitch error of 0.34 semitones, a trained ear will hear notes sitting beside
   the centre. The plucked synth doubles the melody in the hook, chorus and
   finale, which helps it read as a style rather than a mistake. A human singer
   — or one more correction pass in `vocal.py` — is the single biggest upgrade.

@@ -376,7 +376,7 @@ t("shortcut: other keys and missing events are ignored", !isChatShortcut({ key: 
     "anthem: SRT is numbered and well-formed",
     srt.startsWith("1\n00:00:00,000 --> 00:00:00,968\n♪ SecondMission! ♪\n") &&
       (srt.match(/-->/g) || []).length === entries.length &&
-      srt.includes("37\n00:00:56,371 --> 00:00:58,500\nBuilt by Siddhant Pardeshi")
+      srt.includes("30\n00:00:56,371 --> 00:00:58,500\nBuilt by Siddhant Pardeshi")
   );
   t(
     "anthem: WebVTT has its header, the creator and full timestamps",

@@ -30,26 +30,23 @@ Nothing plays until the visitor presses play. The captions are part of the pictu
 - **0:00** · Three voices in harmony, answering (sung) — ♪ Skills to careers! ♪
 - **0:01** · Three voices in harmony, answering (sung) — ♪ SecondMission! ♪
 - **0:02** · Spoken — a low male voice — Siddhant Pardeshi
-- **0:02** · Three voices in harmony, answering (sung) — ♪ Skills to careers! ♪
 
 ## Verse — service, in plain words · 0:03–0:07
 
 **On screen:** A friendly figure in an amber jacket walks in from the left along a glowing ground line. Three tiles pop in one after another — Led, Trained, Kept the pace — each with a small line icon. Then the tiles dim, the figure opens its palms, and a résumé card appears in which plain lines break into unreadable fragments beside a large question mark.
 
-**Sound:** The drums thin out to closed hats and a bass pulse, with no snare. One voice sings the two verse lines.
+**Sound:** The drums thin out to closed hats and a bass pulse, with no snare. One voice sings the verse line, slowly and on even notes.
 
 - **0:03** · Lead voice (sung) — ♪ You led, you trained, you kept the pace ♪
-- **0:05** · Lead voice (sung) — ♪ but the civilian world can't tell ♪
 
 ## Privacy Guard · 0:07–0:13
 
 **On screen:** A large shield outline. Beside it a document whose text lines are covered by solid blocks, one stamped on each beat, and a scan sweep passes down the page. A green chip reads PRIVACY GUARD. The scene then shows a phone with a lock and a check badge, and a chip reading ON-DEVICE.
 
-**Sound:** Kick and snare return at a slower feel, and a snare fill closes the section. One voice sings the three lines.
+**Sound:** Kick and snare return at a slower feel, and a snare fill closes the section. One voice sings the two lines.
 
 - **0:07** · Lead voice (sung) — ♪ Privacy Guard — your story's screened ♪
-- **0:09** · Lead voice (sung) — ♪ sensitive parts get redacted first ♪
-- **0:11** · Lead voice (sung) — ♪ screened on your device — safe to translate ♪
+- **0:11** · Lead voice (sung) — ♪ sensitive parts — redacted ♪
 
 ## Voice — English, Hindi, Marathi · 0:13–0:19
 
@@ -58,7 +55,7 @@ Nothing plays until the visitor presses play. The captions are part of the pictu
 **Sound:** The drums drop to a single kick in each bar so the voices lead. A voice says “I'm listening” in Hindi, then another says it in Marathi, and the lead voice answers “just say the word”.
 
 - **0:13** · Lead voice (sung) — ♪ JARVIS speaks English, Hindi, Marathi ♪
-- **0:15** · Spoken in Hindi — मैं सुन रही हूँ — I'm listening (Hindi)
+- **0:16** · Spoken in Hindi — मैं सुन रही हूँ — I'm listening (Hindi)
 - **0:17** · Spoken in Marathi — मी ऐकत आहे — I'm listening (Marathi)
 - **0:18** · Lead voice (sung) — ♪ just say the word ♪
 
@@ -70,21 +67,19 @@ Nothing plays until the visitor presses play. The captions are part of the pictu
 
 - **0:19** · Lead voice, calling (sung) — ♪ SecondMission! ♪
 - **0:20** · Three voices in harmony, answering (sung) — ♪ Skills to careers! ♪
-- **0:21** · Lead voice (sung) — ♪ your service story, in civilian words ♪
-- **0:23** · Lead voice, calling (sung) — ♪ SecondMission! ♪
-- **0:24** · Three voices in harmony, answering (sung) — ♪ Skills to careers! ♪
-- **0:25** · Three voices in harmony (sung) — ♪ Siddhant Pardeshi built this for you ♪
+- **0:21** · Lead voice, calling (sung) — ♪ SecondMission! ♪
+- **0:22** · Three voices in harmony, answering (sung) — ♪ Skills to careers! ♪
+- **0:23** · Three voices in harmony (sung) — ♪ Siddhant Pardeshi built this for you ♪
 
 ## Your toolkit · 0:27–0:34
 
 **On screen:** Four cards appear one per line in a two-by-two grid — Skill Passport (all your strengths, one page), Translation Trace (see how it's made), Readiness Compass (your next move, explained) and Recruiter-ready (bullets with real proof) — each with a line icon.
 
-**Sound:** A bright arpeggiated synthesizer figure runs under the four lines while the drums keep a steady backbeat.
+**Sound:** A bright arpeggiated synthesizer figure runs under the three lines while the drums keep a steady backbeat.
 
-- **0:27** · Lead voice (sung) — ♪ Skill Passport — all your strengths, one page ♪
-- **0:29** · Lead voice (sung) — ♪ Translation Trace — see how it's made ♪
-- **0:30** · Lead voice (sung) — ♪ Readiness Compass — your next move, explained ♪
-- **0:32** · Lead voice (sung) — ♪ recruiter-ready bullets — real proof ♪
+- **0:27** · Lead voice (sung) — ♪ Skill Passport — all your strengths ♪
+- **0:30** · Lead voice (sung) — ♪ Translation Trace — see how it's made ♪
+- **0:32** · Lead voice (sung) — ♪ Readiness Compass — your next move ♪
 
 ## Opportunity War Room · 0:34–0:42
 
@@ -92,10 +87,10 @@ Nothing plays until the visitor presses play. The captions are part of the pictu
 
 **Sound:** The arpeggio continues, the bass grows busier and a snare fill closes the section.
 
-- **0:34** · Lead voice (sung) — ♪ Opportunity War Room — honest lanes ♪
-- **0:36** · Lead voice (sung) — ♪ pathways to verify — labelled and plain ♪
-- **0:38** · Lead voice (sung) — ♪ 30 · 60 · 90 — your day-by-day plan ♪
-- **0:40** · Lead voice (sung) — ♪ Human Handoff — bring a mentor in ♪
+- **0:34** · Lead voice (sung) — ♪ War Room — honest lanes ♪
+- **0:36** · Lead voice (sung) — ♪ pathways to verify ♪
+- **0:38** · Lead voice (sung) — ♪ 30 · 60 · 90 ♪
+- **0:40** · Lead voice (sung) — ♪ Human Handoff — bring a mentor ♪
 
 ## Mission Control · 0:42–0:52
 
@@ -104,10 +99,8 @@ Nothing plays until the visitor presses play. The captions are part of the pictu
 **Sound:** The groove is at its fullest, with open hats and a second snare hit in each bar. A snare fill ends the section and a rising sweep builds toward the finale.
 
 - **0:42** · Lead voice (sung) — ♪ Mission Control is in your corner ♪
-- **0:44** · Lead voice (sung) — ♪ cover letters, LinkedIn, elevator pitch ♪
-- **0:46** · Lead voice (sung) — ♪ practise the interview 'til it feels like you ♪
-- **0:48** · Lead voice (sung) — ♪ your own key, your own choice, works offline ♪
-- **0:50** · Three voices in harmony (sung) — ♪ Siddhant Pardeshi — you stay in control ♪
+- **0:46** · Lead voice (sung) — ♪ your own key, your own choice — offline ♪
+- **0:49** · Three voices in harmony (sung) — ♪ Siddhant Pardeshi — you stay in control ♪
 
 ## Finale · 0:52–0:58
 

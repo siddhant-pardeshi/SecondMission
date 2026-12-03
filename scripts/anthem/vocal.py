@@ -36,7 +36,7 @@ if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to a legacy c
 import edge_tts  # noqa: E402
 
 # How many beats each spoken line may take (it is only sped up if it overruns).
-SPOKEN_SLOT = {"tag": 3.6, "hi": 3.4, "mr": 2.4, "out": 4.4}
+SPOKEN_SLOT = {"tag": 3.6, "hi": 2.0, "mr": 1.6, "out": 4.4}
 
 
 # ------------------------------------------------------------------ TTS
@@ -305,6 +305,15 @@ async def render_line(line, voice: str, transpose: int, shift, song, cache_dir: 
         x, words = await speak(text, voice, 0, cache_dir, pitch)
     a, b = voiced_span(x)
     natural = (b - a) / SR
+    # legibility guard: even at the TTS engine's maximum +30% rate the line's
+    # natural duration must basically fit its slot. (Per-syllable density is
+    # already refused by song.validate's 0.4-beat minimum.) Past this point the
+    # render would be fast-forward babble — refuse loudly instead.
+    if natural > target_span * 1.75:
+        raise ValueError(
+            f"{line['id']}: lyric too dense — {natural:.2f}s of natural speech in {target_span:.2f}s of music; "
+            "thin the lyric or lengthen the line"
+        )
     rate = int(np.clip(round((natural / (target_span / 1.18) - 1.0) * 100), -30, 30))
     if abs(rate) >= 6:                               # re-speak so syllables need only a light stretch
         async with sem:
