@@ -10,6 +10,7 @@
 [![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![Privacy screen](https://img.shields.io/badge/🛡_First_pass_screen-Visible_in_UI-35d07f)](#privacy-and-data-flow-boundary)
 [![Voice EN·HI·MR](https://img.shields.io/badge/Voice-EN·हिंदी·मराठी-f5a623)](#-voice-commands-cheat-sheet)
+[![Anthem](https://img.shields.io/badge/🎵_ANTHEM-60s_original_song-f5a623)](#anthem)
 [![Live on Vercel](https://img.shields.io/badge/▲_LIVE-secondmission.vercel.app-black?logo=vercel)](https://secondmission.vercel.app)
 
 **PS 08 — Military · Veterans & Transition** · Nerds Room × PW IOI · Pune Hacks 2026
@@ -18,6 +19,8 @@
 
 <div align="center">
 
+<a id="start"></a>
+
 ## ⚡ Everything in one click
 
 [![LIVE PROTOTYPE](https://img.shields.io/badge/%F0%9F%8C%90%20LIVE_PROTOTYPE-secondmission.vercel.app-5B8CFF?style=for-the-badge)](https://secondmission.vercel.app)
@@ -25,22 +28,81 @@
 [![DECK](https://img.shields.io/badge/%F0%9F%93%84%20DECK-9_SLIDES_PDF-FFC35C?style=for-the-badge)](docs/pitch/SecondMission_Pune_Hacks_Final.pdf)
 
 [![EDIT](https://img.shields.io/badge/%E2%9C%8F%EF%B8%8F_EDIT-DECK_PPTX-8B5CF6?style=for-the-badge)](docs/pitch/SecondMission_Pune_Hacks_Final.pptx)
-[![VERIFY](https://img.shields.io/badge/%E2%9C%85%20VERIFY-124%2F124_TESTS-35D07F?style=for-the-badge)](#verify)
+[![VERIFY](https://img.shields.io/badge/%E2%9C%85%20VERIFY-164%2F164_TESTS-35D07F?style=for-the-badge)](#verify)
 [![PRIVACY](https://img.shields.io/badge/%F0%9F%9B%A1%20PRIVACY-DATA_FLOW_BOUNDARY-0B8F6B?style=for-the-badge)](#privacy)
 
 | I want to… | One click |
 |---|---|
 | **Try it now** | [🌐 Live prototype](https://secondmission.vercel.app) — safe input → review the warning → edit the draft |
-| **Watch** | [▶️ 3:23 walkthrough](docs/walkthrough.mp4) · [teaser GIF](assets/walkthrough-teaser.gif) |
+| **Read the report** | [📑 Project report](docs/REPORT.md) — abstract → architecture → privacy → tests → honest limits |
+| **Listen to the anthem** | [🎵 Play it in the app](https://secondmission.vercel.app/anthem) — 60-second original song, one click, synced lyrics · [lyrics](docs/anthem/LYRICS.md) |
+| **Watch** | [▶️ 3:23 walkthrough](docs/walkthrough.mp4) · [teaser GIF](assets/walkthrough-teaser.gif) · [anthem video](public/anthem/anthem-vertical.mp4) |
 | **Present** | [📄 Final deck, PDF (9 slides)](docs/pitch/SecondMission_Pune_Hacks_Final.pdf) · [✏️ editable PPTX](docs/pitch/SecondMission_Pune_Hacks_Final.pptx) · [slide preview](#deck) |
-| **Check it's real** | [✅ Verify: `npm test` 124/124](#verify) · [🛡 privacy & data-flow boundary](#privacy) · [what is implemented vs claimed](#implemented) |
+| **Check it's real** | [✅ Verify: `npm test` 164/164](#verify) · [🛡 privacy & data-flow boundary](#privacy) · [what is implemented vs claimed](#implemented) |
 | **See the build story** | [📸 Event photos + clip](#built-live) · [🎙 voice-command cheat sheet](#voice) · [architecture](#architecture) |
 | **Run it myself** | [⚙️ 3 local commands](#verify) · [`.env.example`](.env.example) · [privacy test matrix](docs/PRIVACY_REGRESSION.md) |
 | **Where it goes next** | [🗺 pilot + evaluation roadmap](#roadmap) |
 
 </div>
 
+<div align="center">
+
+**Jump to:** [⚡ one-click access](#start) · [📑 project report](docs/REPORT.md) · [🎵 the anthem](#anthem) · [▶️ walkthrough](#watch) · [✅ what's genuinely implemented](#implemented) · [🛡 privacy &amp; data flow](#privacy) · [🎙 voice commands](#voice) · [📄 deck](#deck) · [📸 built at the event](#built-live) · [⚙️ run &amp; verify](#verify) · [🏛 architecture](#architecture) · [🗺 roadmap](#roadmap)
+
 </div>
+
+</div>
+
+---
+
+<a id="anthem"></a>
+
+## 🎵 THE ANTHEM — “Skills to Careers”, 60 seconds, made for this project
+
+*Your service skills, translated — sung.*
+
+<table>
+<tr>
+<td width="300" valign="top">
+
+[![Silent loop of the anthem's opening: the SecondMission emblem appears and the words “SecondMission!” and “Skills to careers!” flash up, ending on the credit “Created by Siddhant Pardeshi”.](public/anthem/anthem-teaser.gif)](public/anthem/anthem-vertical.mp4)
+
+<sub><b>👆 The loop is silent — tap it for the full song.</b></sub>
+
+</td>
+<td valign="top">
+
+**An original anthem-pop song with a call-and-response chorus.** In one minute it walks the whole journey — service skills a résumé cannot show, Privacy Guard, voice in English, Hindi and Marathi, the Skill Passport, the Opportunity War Room and Mission Control — and ends by handing control back to the veteran.
+
+🎧 **Play it:** [in the app — one click, with synced lyrics](https://secondmission.vercel.app/anthem) · [vertical video, 1080×1920, captions burned in](public/anthem/anthem-vertical.mp4) · [landscape teaser, 12 s](public/anthem/anthem-teaser.mp4) · [song (MP3)](public/anthem/anthem.mp3) · [instrumental (MP3)](public/anthem/anthem-instrumental.mp3)
+
+In the app, press **▶ ANTHEM** in the top bar — or say **“play the anthem”** to JARVIS.
+
+✍️ **Written, composed, animated and built by [Siddhant Pardeshi](https://github.com/siddhant-pardeshi).** 124 BPM · 0:59 · 37 lines · every instrument synthesised in code, every voice synthetic (text-to-speech).
+
+📄 [Lyrics](docs/anthem/LYRICS.md) · [full transcript with on-screen and sound descriptions](docs/anthem/TRANSCRIPT.md) · captions [WebVTT](public/anthem/anthem.vtt) / [SRT](public/anthem/anthem.srt) · [storyboard](docs/anthem/STORYBOARD.md) · [asset manifest](docs/anthem/MANIFEST.md) · [how it is made](scripts/anthem/README.md)
+
+🧾 **Original and responsible by design.** An original composition: nothing is copied from any reference — no melody, lyric, chord progression, character or shot. The song describes service only in plain, high-level words (*led, trained, kept the pace*): no units, missions or operational details, no job promises, no medical advice. The pathways are called *“to verify”* in the lyric itself.
+
+♿ **Works for everyone.** Captions are part of the picture. Nothing autoplays — sound starts only when you press play. A reduced-motion setting gets the audio with a still poster. Where video cannot play, as in this README, you get a silent loop and direct links; inside the app the player falls back to the MP3 with captions.
+
+</td>
+</tr>
+</table>
+
+### What the song walks through
+
+| Time | Scene | Product feature it stands for | The line |
+|---|---|---|---|
+| 0:00 | Hook | The name and the promise | “SecondMission!” — “Skills to careers!” · *Siddhant Pardeshi* |
+| 0:03 | Verse | Service skills a civilian résumé cannot show | “You led, you trained, you kept the pace” |
+| 0:07 | Privacy Guard | On-device screening before anything is translated | “Privacy Guard — your story's screened” |
+| 0:13 | Voice | JARVIS voice control and spoken intake in three languages | “JARVIS speaks English, Hindi, Marathi” · “मैं सुन रही हूँ — I'm listening” |
+| 0:19 | Chorus | The translation: story → skills → résumé → roles | “SecondMission!” — “Skills to careers!” |
+| 0:27 | Your toolkit | Skill Passport · Translation Trace · Readiness Compass · recruiter-ready evidence | “Skill Passport — all your strengths, one page” |
+| 0:34 | Opportunity War Room | Example pathways to verify · 30/60/90 plan · Human Handoff | “pathways to verify — labelled and plain” |
+| 0:42 | Mission Control | Application kit · skill-gap plan · ATS support · mock interview · your own key · offline | “your own key, your own choice, works offline” |
+| 0:52 | Finale | The sign-off | “SecondMission — this one's for you” · “Built by Siddhant Pardeshi” |
 
 ---
 
@@ -99,12 +161,21 @@ Everything above works without any API key, network provider, or account.
 | Example pathways | Shipped as sample data. Three lanes point at real public programs (DGR, Railway RRB ESM quota, NSDC RPL), each with an official-source link to verify. Matching shows qualitative signals, not percentages. |
 | Optional AI paths | Shipped. Bring-your-own key (browser-direct) or server key; the optional ElevenLabs human voice runs through a server-side proxy so the key never reaches the browser. |
 | Guide, tour, voice commands, sound cues | Shipped, all optional and off by default where they could distract. |
+| Original anthem + in-app player | Shipped. A 60-second original song and animation with burned-in captions, played from a one-click player with a synced lyric sheet, a shareable `/anthem` page, and “play the anthem” by voice. Nothing autoplays; reduced-motion gets audio with a still poster. The singing is synthetic and roughly in tune (median pitch error 0.42 semitones) — see [how it is made](scripts/anthem/README.md). |
 
 **Not implemented / not claimed:** live verified opportunity feeds, verified placement outcomes, native-speaker-validated translations, eligibility decisions, or any partnership or endorsement.
 
 <a id="privacy"></a>
 
 ## Privacy and data-flow boundary
+
+<div align="center">
+
+<img src="assets/privacy-flow.svg" alt="Animated diagram of the data flow: text you type is screened on your device by Privacy Guard; only the screened draft travels to this app's server and on to the configured AI provider. An optional personal key runs straight from your browser to the provider and never touches this server. Nothing is stored." width="90%" />
+
+<sub>The moving picture and the text below describe the same boundary.</sub>
+
+</div>
 
 ```
 your browser                          this app's server        third parties
@@ -164,12 +235,12 @@ Demo data in this repo is fictional or high-level. The safety-demo example is la
 ```bash
 git clone https://github.com/siddhant-pardeshi/SecondMission.git
 cd SecondMission && npm install
-npm test          # 124/124 passing in the final checkout (the command is the source of truth, not a badge)
-npm run build     # production build; /api/tts is registered as a server-only route
+npm test          # 164/164 passing in the final checkout (the command is the source of truth, not a badge)
+npm run build     # production build; /api/tts is registered as a server-only route, /anthem as a static page
 npm run dev       # http://localhost:3000
 ```
 
-`node tests/unit.mjs` covers the voice command grammar, the sensitive-screen contract (categories and counts only), safe-input copy, pathway provenance (official URLs required, no percentages), dock preference clamping, and the TTS server config boundary.
+`node tests/unit.mjs` covers the voice command grammar, the sensitive-screen contract (categories and counts only), safe-input copy, pathway provenance (official URLs required, no percentages), dock preference clamping, the TTS server config boundary, and the anthem (cue sheet, caption files, timing, responsible-lyric checks).
 
 Optional server keys live in `.env.local` (git-ignored) and are documented in `.env.example`. Nothing in the client reads them.
 
@@ -193,6 +264,10 @@ flowchart LR
 - `lib/guardrail.js` — the screen: regex categories + counts only, no samples echoed anywhere
 - `lib/opportunities.js` — sample pathways, official-source links, keyword-overlap signals (no percentages)
 - `app/api/tts/route.js` + `lib/tts.js` — server-side ElevenLabs proxy; key lives only in env vars
+- `components/AnthemPlayer.jsx` + `app/anthem/page.jsx` — the anthem player (dialog, transport, synced lyrics) and its shareable page
+- `lib/anthem.js` + `lib/anthemCues.js` — the song's timing, caption builder and validation; the cue sheet mirrored from `public/anthem/cues.json`
+- `scripts/anthem/` + `docs/anthem/` — how the song and picture are rebuilt, and the written material around them
+- `docs/UI_SYSTEM.md` — the design system behind the interface · `docs/PRIVACY_REGRESSION.md` — the privacy test matrix
 
 <a id="roadmap"></a>
 
@@ -208,5 +283,7 @@ No impact is claimed yet. The planned, consent-based evaluation:
 ## Credits and context
 
 Built at [Pune Hacks 2026](https://luma.com/8hp1sxzr) — Nerds Room × PW IOI, Hadapsar, Pune · 29 November 2026 · PS 08 (Military · Veterans & Transition).
+
+The anthem [“Skills to Careers”](docs/anthem/LYRICS.md) — words, music, animation and code — is by **Siddhant Pardeshi**. Its voices are synthetic and its instruments are synthesised; no samples or stock footage.
 
 Built for veterans translating a career, with review always in their hands.

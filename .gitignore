@@ -15,6 +15,7 @@ out/
 # user-owned task artifacts and local caches — never publish
 *_SUPER_PROMPT.txt
 SECOND_MISSION_LEGENDARY_SUPER_PROMPT.txt
+z-ai-mascot-chatbot-build-prompt.txt
 tmp/
 docs/pitch/.DS_Store
 .DS_Store

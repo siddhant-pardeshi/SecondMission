@@ -2,9 +2,12 @@
 // Covers: voice command grammar, exporters, guardrail contract (incl. PII +
 // lowercase variants + deepScreen), rate limiter, opportunity matcher,
 // language fallbacks (Hindi/Marathi), time wishes, ElevenLabs TTS core
-// (request validation, length limit, server config, friendly errors).
+// (request validation, length limit, server config, friendly errors), and
+// the anthem (cue sheet, captions, timing helpers, story data, voice commands).
 
-import { matchCommand, timeWish } from "../lib/voice.js";
+import { readFileSync } from "node:fs";
+import { matchCommand, timeWish, COMMAND_HELP } from "../lib/voice.js";
+import { ANTHEM, CUES, SECTION_TITLES, TEASER, activeLines, buildSrt, buildVtt, captionEntries, chronological, fmtClock, isChant, lineIndexAt, sectionAt, splitCaption, teaserTime, validateCues, wrapRuns, srtTime, vttTime } from "../lib/anthem.js";
 import { elTtsEndpoint, validateTtsRequest, elConfig, buildElPayload, mapUpstreamError, MAX_TTS_CHARS } from "../lib/tts.js";
 import { clampPos, loadDockPrefs, saveDockPrefs, isPanelPlaced, DOCK_STORE_KEY, LEGACY_KEYS, DEFAULT_PREFS } from "../lib/dockPrefs.js";
 import { TOUR_STEPS, guideAnswer, STARTERS } from "../lib/guideContent.js";
@@ -14,6 +17,7 @@ import { checkRateLimit } from "../lib/rateLimit.js";
 import { matchOpportunities } from "../lib/opportunities.js";
 import { localTranslate } from "../lib/demoMode.js";
 import { isChatShortcut } from "../lib/shortcuts.js";
+import { ABOUT, ALT_TEXT, LANGUAGE_NOTES, STORY, VOICE_NOTES } from "../lib/anthemStory.js";
 
 let pass = 0;
 let total = 0;
@@ -47,6 +51,10 @@ const T = [
   ["help", "help"],
   ["what can you do", "help"],
   ["tell me my name", null],
+  ["play the anthem", "anthemPlay"],
+  ["Jarvis, stop the anthem!", "anthemStop"],
+  ["play music", "musicOn"],
+  ["music on", "musicOn"],
 ];
 for (const [inp, expected] of T) {
   t("cmd: " + inp, (matchCommand(inp)?.id || null) === expected);
@@ -144,6 +152,10 @@ const ML = [
   ["summary padho", "readSummary"],
   ["music chalu", "musicOn"],
   ["chup ho jao", "cancel"],
+  ["एंथम बजाओ", "anthemPlay"],
+  ["एंथम बंद", "anthemStop"],
+  ["anthem bajao", "anthemPlay"],
+  ["anthem band", "anthemStop"],
 ];
 for (const [inp, expected] of ML) {
   t("cmd hi/roman: " + inp, (matchCommand(inp)?.id || null) === expected);
@@ -271,6 +283,132 @@ t(
     !isChatShortcut({ key: "k", metaKey: true, altKey: true })
 );
 t("shortcut: other keys and missing events are ignored", !isChatShortcut({ key: "j", ctrlKey: true }) && !isChatShortcut(null));
+
+// 11. Anthem — cue sheet, captions, timing helpers and the story behind the song
+{
+  const L = chronological(CUES);
+  const disk = (p) => readFileSync(new URL(p, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  t("anthem: lib mirror is identical to public/anthem/cues.json", JSON.stringify(CUES) === JSON.stringify(JSON.parse(disk("../public/anthem/cues.json"))));
+  t("anthem: cue sheet passes validation", validateCues(CUES).length === 0);
+  t("anthem: validator rejects a broken cue sheet", validateCues({ ...CUES, creator: "S Pardeshi", duration: 20 }).length >= 2);
+  t("anthem: creator spelled exactly, everywhere", CUES.creator === "Siddhant Pardeshi" && ANTHEM.creator === "Siddhant Pardeshi");
+  t("anthem: 50–60 s and 120–130 BPM", CUES.duration >= 50 && CUES.duration <= 60 && CUES.bpm >= 120 && CUES.bpm <= 130);
+  t("anthem: the hook lands inside the first 1.5 s", L[0].start <= 1.5 && /secondmission/i.test(L[0].caption));
+  const named = L.filter((l) => /siddhant pardeshi/i.test(l.caption));
+  t(
+    "anthem: creator named exactly four times — tag, chorus, bridge, end card",
+    named.length === 4 &&
+      named[0].kind === "tag" &&
+      named[0].start < 3 &&
+      named[1].kind === "anthem" &&
+      named[1].start < 30 &&
+      named[2].kind === "anthem" &&
+      named[2].start > 40 &&
+      named[3].caption === "Built by Siddhant Pardeshi" &&
+      named[3] === L[L.length - 1]
+  );
+  const all = L.map((l) => l.caption).join("\n").toLowerCase();
+  t("anthem: says the four required phrases", ["privacy guard", "secondmission", "skills to careers", "siddhant pardeshi"].every((p) => all.includes(p)));
+  t(
+    "anthem: no sensitive, combat, job-promise or medical wording",
+    !/\b(operation|operations|unit|battalion|brigade|regiment|deployment|classified|rank|weapon|rifle|kill|battle|combat|salary|guarantee|disability|ptsd|compensation)\b/.test(all) &&
+      !/war(?! room)/.test(all) // "Opportunity War Room" is the product's own feature name
+  );
+  t(
+    "anthem: Indian-language lines carry their English meaning on screen",
+    LANGUAGE_NOTES.length === 2 &&
+      LANGUAGE_NOTES.every((n) => {
+        const l = L.find((x) => x.id === n.id);
+        return l && /[ऀ-ॿ]/.test(l.caption) && l.caption.includes("(" + n.language + ")");
+      })
+  );
+  t(
+    "anthem: every section has a title and a full story entry",
+    CUES.sections.length === 9 &&
+      CUES.sections.every((s) => SECTION_TITLES[s.name] && STORY.some((x) => x.name === s.name && x.feature && x.visual.length > 80 && x.audio.length > 60))
+  );
+  t("anthem: every line kind has a voice note", L.every((l) => VOICE_NOTES[l.kind]));
+  t(
+    "anthem: alt text exists for every picture and names the creator where the credit is in the picture",
+    [ALT_TEXT.poster, ALT_TEXT.social, ALT_TEXT.gif, ALT_TEXT.teaser].every((a) => a.length > 60) &&
+      [ALT_TEXT.poster, ALT_TEXT.social, ALT_TEXT.gif].every((a) => a.includes("Siddhant Pardeshi"))
+  );
+  t(
+    "anthem: the three facts about the song are written, and never promise reach",
+    ABOUT.length === 3 &&
+      ABOUT.every((f) => f.label && f.text.length > 80) &&
+      ABOUT[0].text.includes("Written for this project") &&
+      ABOUT[1].text.includes("no unit") &&
+      !/viral/i.test(ABOUT.map((f) => f.text).join(" "))
+  );
+
+  t("anthem: lineIndexAt finds the line that has started at t", lineIndexAt(CUES, -1) === -1 && L.every((l, i) => lineIndexAt(CUES, l.start + 0.01) === i));
+  t("anthem: sectionAt resolves by time", sectionAt(CUES, 0).name === "hook" && sectionAt(CUES, 10).name === "guard" && sectionAt(CUES, CUES.duration - 0.1).name === "finale");
+  t("anthem: the spoken tag and the chant under it are on screen together", activeLines(CUES, 2.5).length === 2);
+  t(
+    "anthem: the teaser maps its cut time onto the song",
+    teaserTime(0) === 0 && teaserTime(3.871) === 19.355 && Math.abs(teaserTime(TEASER.duration) - 27.097) < 1e-6 && Math.abs(TEASER.duration - 11.613) < 1e-6
+  );
+
+  const entries = captionEntries(CUES);
+  t(
+    "anthem: clock and caption timestamps",
+    fmtClock(0) === "0:00" &&
+      fmtClock(59.965) === "0:59" &&
+      fmtClock(61.2) === "1:01" &&
+      srtTime(58.5) === "00:00:58,500" &&
+      srtTime(3661.234) === "01:01:01,234" &&
+      vttTime(0) === "00:00:00.000" &&
+      vttTime(59.965) === "00:00:59.965"
+  );
+  t(
+    "anthem: caption entries are in time order, marked for song and speech, and end with the fade",
+    entries.length === L.length + 1 &&
+      entries.every((c, i) => i === 0 || c.start >= entries[i - 1].start) &&
+      entries[0].text === "♪ SecondMission! ♪" &&
+      entries.some((c) => c.text === "Siddhant Pardeshi") &&
+      entries[entries.length - 1].text === "[music fades out]" &&
+      entries[entries.length - 1].start === L[L.length - 1].end
+  );
+  const srt = buildSrt(CUES);
+  const vtt = buildVtt(CUES);
+  t(
+    "anthem: SRT is numbered and well-formed",
+    srt.startsWith("1\n00:00:00,000 --> 00:00:00,968\n♪ SecondMission! ♪\n") &&
+      (srt.match(/-->/g) || []).length === entries.length &&
+      srt.includes("37\n00:00:56,371 --> 00:00:58,500\nBuilt by Siddhant Pardeshi")
+  );
+  t(
+    "anthem: WebVTT has its header, the creator and full timestamps",
+    vtt.startsWith("WEBVTT\n") &&
+      vtt.includes("Creator: Siddhant Pardeshi") &&
+      vtt.split("\n").filter((x) => x.includes("-->")).every((x) => /^\d{2}:\d{2}:\d{2}\.\d{3} --> \d{2}:\d{2}:\d{2}\.\d{3}$/.test(x))
+  );
+  t("anthem: committed caption files match the cue sheet", disk("../public/anthem/anthem.srt") === srt && disk("../public/anthem/anthem.vtt") === vtt);
+
+  const len10 = (s) => s.length * 10;
+  const plain = (lines) => lines.map((l) => l.map((w) => w.text).join(" ")).join(" / ");
+  t(
+    "anthem: caption wrap keeps word spacing and can balance two lines",
+    plain(wrapRuns([{ text: "aa bb cc dd e" }], 90, len10)) === "aa bb cc / dd e" && plain(wrapRuns([{ text: "aa bb cc dd e" }], 90, len10, 3, true)) === "aa bb / cc dd e"
+  );
+  t("anthem: wrapped words carry their x offset", wrapRuns([{ text: "aa bb cc" }], 90, len10)[0].map((w) => w.x).join(",") === "0,30,60");
+  t("anthem: wrap respects maxLines", wrapRuns([{ text: "aa bb cc dd e" }], 40, len10, 1).length === 1);
+  const sc = splitCaption("Privacy Guard — your story's screened");
+  t(
+    "anthem: feature name, dash and phrase split into coloured runs",
+    sc.map((r) => r.color).join(",") === "key,dash,text" && sc.map((r) => r.text).join(" ") === "Privacy Guard — your story's screened"
+  );
+  const sj = splitCaption("JARVIS speaks English, Hindi, Marathi");
+  t("anthem: a bare feature name is the key run", sj.length === 2 && sj[0].text === "JARVIS" && sj[0].color === "key" && sj[1].text === "speaks English, Hindi, Marathi");
+  t("anthem: an ordinary line is one run", splitCaption("You led, you trained, you kept the pace").length === 1);
+  t("anthem: calls and responses are chants, verses are not", isChant({ kind: "call" }) && isChant({ kind: "response" }) && !isChant({ kind: "lead" }));
+  t(
+    "anthem: every asset path is under /anthem",
+    Object.values(ANTHEM).filter((v) => typeof v === "string" && v.startsWith("/")).every((v) => v.startsWith("/anthem"))
+  );
+  t("anthem: JARVIS help lists the anthem commands", COMMAND_HELP.includes("Play the anthem") && COMMAND_HELP.includes("Stop the anthem"));
+}
 
 console.log("");
 console.log(pass + "/" + total + " unit tests passed" + (pass === total ? " - ALL GREEN" : " - FIX REQUIRED"));

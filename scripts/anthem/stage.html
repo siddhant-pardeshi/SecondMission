@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>SecondMission anthem — render stage</title>
+  <!-- Same two families the app uses, plus a Devanagari face for the Hindi/Marathi lines.
+       Canvas does not trigger font loads by itself, so stage.js loads each face explicitly. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    html, body { margin: 0; background: #0a0f1c; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <script type="module">
+    import { drawFrame, drawPoster, drawTeaser } from "./scenes.js";
+    import { CUES } from "../../lib/anthemCues.js";
+
+    const q = new URLSearchParams(location.search);
+    const W = Math.max(16, Math.round(Number(q.get("w")) || 1080));
+    const H = Math.max(16, Math.round(Number(q.get("h")) || 1920));
+    const canvas = document.getElementById("stage");
+    canvas.width = W;
+    canvas.height = H;
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    const ctx = canvas.getContext("2d");
+    const png = () => canvas.toDataURL("image/png");
+
+    // deterministic: every call with the same t draws the same picture
+    window.renderFrame = (t) => (drawFrame(ctx, t, W, H, CUES), png());
+    window.renderTeaser = (t) => (drawTeaser(ctx, t, W, H, CUES), png());
+    window.renderPoster = (type) => (drawPoster(ctx, W, H, CUES), canvas.toDataURL(type || "image/png", 0.92));
+    // human preview: ?play=1 animates the stage in real time
+    if (q.get("play")) {
+      const t0 = performance.now();
+      const loop = () => {
+        drawFrame(ctx, ((performance.now() - t0) / 1000) % CUES.duration, W, H, CUES);
+        requestAnimationFrame(loop);
+      };
+      loop();
+    }
+
+    const faces = ["100px Anton", "400 40px Inter", "600 40px Inter", "700 40px Inter", "800 40px Inter", '600 60px "Noto Sans Devanagari"', '700 60px "Noto Sans Devanagari"'];
+    Promise.all(faces.map((f) => document.fonts.load(f).catch(() => [])))
+      .then(() => document.fonts.ready)
+      .then(() => {
+        window.anthemReady = {
+          anton: document.fonts.check("100px Anton"),
+          inter: document.fonts.check("800 40px Inter"),
+          dev: document.fonts.check('600 60px "Noto Sans Devanagari"'),
+        };
+      });
+  </script>
+</body>
+</html>
