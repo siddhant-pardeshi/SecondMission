@@ -19,6 +19,8 @@
 
 <div align="center">
 
+<a id="start"></a>
+
 ## ⚡ Everything in one click
 
 [![LIVE PROTOTYPE](https://img.shields.io/badge/%F0%9F%8C%90%20LIVE_PROTOTYPE-secondmission.vercel.app-5B8CFF?style=for-the-badge)](https://secondmission.vercel.app)
@@ -39,6 +41,12 @@
 | **See the build story** | [📸 Event photos + clip](#built-live) · [🎙 voice-command cheat sheet](#voice) · [architecture](#architecture) |
 | **Run it myself** | [⚙️ 3 local commands](#verify) · [`.env.example`](.env.example) · [privacy test matrix](docs/PRIVACY_REGRESSION.md) |
 | **Where it goes next** | [🗺 pilot + evaluation roadmap](#roadmap) |
+
+</div>
+
+<div align="center">
+
+**Jump to:** [⚡ one-click access](#start) · [🎵 the anthem](#anthem) · [▶️ walkthrough](#watch) · [✅ what's genuinely implemented](#implemented) · [🛡 privacy &amp; data flow](#privacy) · [🎙 voice commands](#voice) · [📄 deck](#deck) · [📸 built at the event](#built-live) · [⚙️ run &amp; verify](#verify) · [🏛 architecture](#architecture) · [🗺 roadmap](#roadmap)
 
 </div>
 
@@ -160,6 +168,14 @@ Everything above works without any API key, network provider, or account.
 
 ## Privacy and data-flow boundary
 
+<div align="center">
+
+<img src="assets/privacy-flow.svg" alt="Animated diagram of the data flow: text you type is screened on your device by Privacy Guard; only the screened draft travels to this app's server and on to the configured AI provider. An optional personal key runs straight from your browser to the provider and never touches this server. Nothing is stored." width="90%" />
+
+<sub>The moving picture and the text below describe the same boundary.</sub>
+
+</div>
+
 ```
 your browser                          this app's server        third parties
 ────────────────                      ─────────────────        ──────────────
@@ -250,6 +266,7 @@ flowchart LR
 - `components/AnthemPlayer.jsx` + `app/anthem/page.jsx` — the anthem player (dialog, transport, synced lyrics) and its shareable page
 - `lib/anthem.js` + `lib/anthemCues.js` — the song's timing, caption builder and validation; the cue sheet mirrored from `public/anthem/cues.json`
 - `scripts/anthem/` + `docs/anthem/` — how the song and picture are rebuilt, and the written material around them
+- `docs/UI_SYSTEM.md` — the design system behind the interface · `docs/PRIVACY_REGRESSION.md` — the privacy test matrix
 
 <a id="roadmap"></a>
 

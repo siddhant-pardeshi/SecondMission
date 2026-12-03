@@ -69,6 +69,17 @@
     .pill.p3 { animation-delay: 1.8s; } .pill.p4 { animation-delay: 1.95s; }
     .badge-dot { animation: blink 2.4s infinite; }
     @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+    /* the app honours reduced motion; the banner does too — everything settles
+       into its final, legible state and only feature line one stays visible */
+    @media (prefers-reduced-motion: reduce) {
+      .orb, .kicker, .bigtitle, .glare, .sub, .feat, .radar-ring, .radar-axis,
+      .radar-poly, .nodep, .trace-line, .pill, .badge-dot { animation: none !important; }
+      .glare { opacity: 0 !important; }
+      .feat { opacity: 0 !important; }
+      .feat.f1 { opacity: 1 !important; }
+      .radar-ring, .radar-axis, .radar-poly, .trace-line { opacity: 1 !important; stroke-dashoffset: 0 !important; }
+    }
   </style>
 
   <rect width="1200" height="630" fill="url(#bgGrad)"/>
