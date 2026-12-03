@@ -32,6 +32,7 @@ import { loadPrefs, savePrefs, clearPrefs } from "@/lib/prefs";
 import { cue } from "@/lib/vibe";
 import Mascot, { captionFor } from "@/components/Mascot";
 import { isTourOpen } from "@/components/TourLayer";
+import { isAnthemOpen } from "@/components/AnthemPlayer";
 import {
   loadDockPrefs, saveDockPrefs, migrateLegacy, clampPos, defaultPos, FAB_SIZE, isPanelPlaced,
 } from "@/lib/dockPrefs";
@@ -465,6 +466,7 @@ export default function MascotDock({ profile, lang = "en" }) {
     const onKey = (e) => {
       if (e.key !== "Escape") return;
       if (isTourOpen()) return; // the tour handles its own Escape
+      if (isAnthemOpen()) return; // the anthem player handles its own Escape
       if (settingsOpen) {
         setSettingsOpen(false);
         return;
@@ -484,6 +486,7 @@ export default function MascotDock({ profile, lang = "en" }) {
     const onKey = (e) => {
       if (!isChatShortcut(e)) return;
       if (isTourOpen()) return; // never punch through the guided tour
+      if (isAnthemOpen()) return; // …nor through the anthem player
       e.preventDefault();
       if (open) {
         setSettingsOpen(false);

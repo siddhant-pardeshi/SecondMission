@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 import { screenText, mergeFindings } from "@/lib/guardrail";
 import { localTranslate } from "@/lib/demoMode";
 import { safeJson } from "@/lib/llm";
@@ -14,6 +15,7 @@ import MascotDock from "@/components/MascotDock";
 import TourLayer from "@/components/TourLayer";
 import TranslationReveal from "@/components/TranslationReveal";
 import CommandCenter from "@/components/CommandCenter";
+import { AnthemCard, AnthemModal, Glyph as AnthemGlyph } from "@/components/AnthemPlayer";
 
 const LANGS = [
   { code: "en", label: "English", speech: "en-IN" },
@@ -141,6 +143,11 @@ export default function Home() {
   const [heard, setHeard] = useState("");
   const [toast, setToast] = useState(null);
   const [wish, setWish] = useState("");
+  // anthem: dialog open flag, "the song is sounding" flag, and whether JARVIS
+  // is speaking right now (the anthem ducks under his voice)
+  const [anthemOpen, setAnthemOpen] = useState(false);
+  const [anthemPlaying, setAnthemPlaying] = useState(false);
+  const [talking, setTalking] = useState(false);
   const recRef = useRef(null);
   const jarvisRef = useRef(false);
   const viewRef = useRef("input");
@@ -148,6 +155,7 @@ export default function Home() {
   const toastT = useRef(null);
   const actionsRef = useRef(null);
   const silenceT = useRef(null);
+  const anthemRef = useRef(null);
 
   // intro transition: first visit only, ≤1.2 s, skipped for reduced-motion /
   // reduced-data users; repeat visits in the same session skip entirely
@@ -208,10 +216,27 @@ export default function Home() {
   useEffect(() => {
     setSpeakingHandler((b) => {
       speakRef.current = b;
+      setTalking(b);
     });
     setDuckHandler((b) => setDuck(b));
     primeVoices();
   }, []);
+
+  // the anthem is the soundtrack while it plays: the procedural music, the
+  // dictation mic and JARVIS step aside — one thing making sound at a time
+  useEffect(() => {
+    if (!anthemPlaying) return;
+    if (musicState !== "off") setMusic(musicState);
+    if (listening) {
+      try {
+        recRef.current?.stop();
+      } catch {}
+      setListening(false);
+      if (silenceT.current) clearInterval(silenceT.current);
+    }
+    if (jarvisOn) setJarvisOn(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anthemPlaying]);
 
   const SR = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
   const preview = text ? screenText(text) : { findings: [], safe: true };
@@ -358,9 +383,17 @@ export default function Home() {
   }
 
   function setMusic(kind) {
+    // choosing another soundtrack pauses the anthem (it resumes on reopen)
+    if (anthemPlaying && kind !== musicState) anthemRef.current?.pause();
     const st = toggleVibe(kind);
     setMusicState(st);
     return st;
+  }
+
+  // the only way the anthem starts: a click, or the "play the anthem" command
+  function openAnthem() {
+    cancelSpeech();
+    setAnthemOpen(true);
   }
 
   function toggleJarvis() {
@@ -505,6 +538,13 @@ export default function Home() {
         if (musicState !== "off") setMusic(musicState);
         say("Music off.");
         break;
+      case "anthemPlay":
+        openAnthem();
+        break;
+      case "anthemStop":
+        setAnthemOpen(false);
+        showToast("Anthem closed.");
+        break;
       case "setLangEn":
         setLang("en");
         say("Language set to English.");
@@ -631,7 +671,7 @@ export default function Home() {
 
       {view === "input" ? (
         <>
-          <TopBar mode={null} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={toggleJarvis} />
+          <TopBar mode={null} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={toggleJarvis} onAnthem={openAnthem} />
 
           <h1 className="hero-title">
             {["Your", "experience"].map((w, i) => (
@@ -733,17 +773,23 @@ export default function Home() {
             </div>
           </Reveal>
 
+          <Reveal delay={200}>
+            <AnthemCard onPlay={openAnthem} />
+          </Reveal>
+
           {error && <div className="err" role="alert">⚠ {error}</div>}
 
           <div className="footer">
             🔒 No accounts · no server-side storage · first-pass screening reduces obvious sensitive details (no guarantee)
             <br />
             <b>SecondMission</b> — built for Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI
+            <br />
+            <Link href="/anthem">▶ The SecondMission anthem</Link> — a 60-second song, captioned
           </div>
         </>
       ) : (
         <>
-          <TopBar mode={r.mode} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={toggleJarvis} />
+          <TopBar mode={r.mode} wish={wish} musicState={musicState} onCycleMusic={cycleMusic} jarvisOn={jarvisOn} onToggleJarvis={toggleJarvis} onAnthem={openAnthem} />
 
           <div className="resulthead">
             <h1 id="result-title" tabIndex={-1}>{r.civilian_title || "Civilian Profile"}</h1>
@@ -767,6 +813,8 @@ export default function Home() {
             🔒 No accounts · no server-side storage · first-pass screening reduces obvious sensitive details (no guarantee)
             <br />
             <b>SecondMission</b> — built for Pune Hacks 2026 · PS 08 · Nerds Room × PW IOI
+            <br />
+            <Link href="/anthem">▶ The SecondMission anthem</Link> — a 60-second song, captioned
           </div>
         </>
       )}
@@ -775,6 +823,8 @@ export default function Home() {
     {splash && view === "input" && <Splash onDone={closeSplash} />}
     <MascotDock profile={view === "result" ? r : null} lang={lang} />
     <TourLayer lang={lang} view={view} />
+    {/* anthem player: a fixed overlay, so it lives outside .wrap (see the note above) */}
+    <AnthemModal ref={anthemRef} open={anthemOpen} autoplay onClose={() => setAnthemOpen(false)} ducked={talking} onPlayingChange={setAnthemPlaying} />
     {view === "result" && showReveal && (
       <TranslationReveal
         themes={(r.competencies || []).slice(0, 4).map((c) => ({ from: c.name, to: c.civilian_equivalent }))}
@@ -786,7 +836,7 @@ export default function Home() {
   );
 }
 
-function TopBar({ mode, wish, musicState, onCycleMusic, jarvisOn, onToggleJarvis }) {
+function TopBar({ mode, wish, musicState, onCycleMusic, jarvisOn, onToggleJarvis, onAnthem }) {
   return (
     <div className="topbar">
       <div>
@@ -802,6 +852,17 @@ function TopBar({ mode, wish, musicState, onCycleMusic, jarvisOn, onToggleJarvis
           {mode === "ai" ? "AI engine live" : mode === "byok" ? "Your key · private" : mode === "demo" ? "Demo-safe draft mode" : "Privacy screen ready"}
         </div>
         <div className="ctrl-cluster">
+          <button
+            type="button"
+            className="ctrl-btn anthem"
+            onClick={onAnthem}
+            aria-haspopup="dialog"
+            aria-label="Play the SecondMission anthem: a 60-second song with captions"
+            title="Play the anthem (60 s)"
+          >
+            <AnthemGlyph name="play" size={12} solid />
+            ANTHEM
+          </button>
           <button
             type="button"
             className={"ctrl-btn" + (musicState !== "off" ? " on" : "")}
